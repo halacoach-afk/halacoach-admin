@@ -844,6 +844,10 @@ export type LeadNotifiedProfessional = {
   matchPercent: number | null;
   /** Credits to unlock at this match % (same formula as marketplace). */
   unlockCost?: number | null;
+  /** 1-based notify batch. */
+  batch?: number | null;
+  /** 1-based wave within the batch. */
+  wave?: number | null;
   notifiedAt: string;
 };
 
