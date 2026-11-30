@@ -27,6 +27,8 @@ const FREQUENCY_LABELS: Record<NotifyFrequencyField, string> = {
   maxPerStretch: 'Max per stretch',
   intervalHours: 'Interval (hours)',
   batchSize: 'Batch size',
+  batchDurationHours: 'Batch duration (hours)',
+  maxBatches: 'Max batches',
   daysBefore: 'Days before expiry',
 };
 

@@ -748,6 +748,8 @@ export type NotifyFrequencyField =
   | 'maxPerStretch'
   | 'intervalHours'
   | 'batchSize'
+  | 'batchDurationHours'
+  | 'maxBatches'
   | 'daysBefore';
 
 export type NotificationPolicyEvent = {
