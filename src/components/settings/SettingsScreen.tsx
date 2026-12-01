@@ -5,6 +5,7 @@ import {
   getAppPromoSettings,
   getBillingSettings,
   getFeaturesSettings,
+  getLeadsSettings,
   getMobileAppSettings,
   getNotificationPolicySettings,
   getSmsProviderSettings,
@@ -12,6 +13,7 @@ import {
   isApiError,
   updateBillingSettings,
   updateFeaturesSettings,
+  updateLeadsSettings,
   updateSupportContactSettings,
   type AppPromoSettings,
   type FeaturesSettings,
@@ -99,9 +101,11 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savingBilling, setSavingBilling] = useState(false);
+  const [savingLeads, setSavingLeads] = useState(false);
   const [savingFeatureId, setSavingFeatureId] = useState<FeatureFlagId | null>(null);
   const [editing, setEditing] = useState(false);
   const [editingBilling, setEditingBilling] = useState(false);
+  const [editingLeads, setEditingLeads] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [supportEmail, setSupportEmail] = useState('');
   const [supportPhone, setSupportPhone] = useState('');
@@ -109,6 +113,8 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
   const [draftPhone, setDraftPhone] = useState('');
   const [vatPercent, setVatPercent] = useState(0);
   const [draftVatPercent, setDraftVatPercent] = useState('0');
+  const [maxUnlocks, setMaxUnlocks] = useState(4);
+  const [draftMaxUnlocks, setDraftMaxUnlocks] = useState('4');
   const [features, setFeatures] = useState<FeaturesSettings>({
     onlinePlansEnabled: false,
   });
@@ -127,6 +133,7 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
       const [
         support,
         billing,
+        leads,
         nextFeatures,
         nextNotifications,
         nextMobile,
@@ -135,6 +142,7 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
       ] = await Promise.all([
         getSupportContactSettings(),
         getBillingSettings(),
+        getLeadsSettings(),
         getFeaturesSettings(),
         getNotificationPolicySettings(),
         getMobileAppSettings(),
@@ -147,6 +155,8 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
       setDraftPhone(support.supportPhone);
       setVatPercent(billing.vatPercent);
       setDraftVatPercent(String(billing.vatPercent));
+      setMaxUnlocks(leads.maxUnlocks);
+      setDraftMaxUnlocks(String(leads.maxUnlocks));
       setFeatures(nextFeatures);
       setNotificationPolicy(nextNotifications);
       setMobileAppPolicy(nextMobile);
@@ -154,6 +164,7 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
       setAppPromo(nextPromo);
       setEditing(false);
       setEditingBilling(false);
+      setEditingLeads(false);
     } catch (err) {
       setError(isApiError(err) ? err.message : 'Could not load settings.');
     } finally {
@@ -188,6 +199,18 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
   const cancelBillingEdit = () => {
     setDraftVatPercent(String(vatPercent));
     setEditingBilling(false);
+    setError(null);
+  };
+
+  const startLeadsEdit = () => {
+    setDraftMaxUnlocks(String(maxUnlocks));
+    setEditingLeads(true);
+    setError(null);
+  };
+
+  const cancelLeadsEdit = () => {
+    setDraftMaxUnlocks(String(maxUnlocks));
+    setEditingLeads(false);
     setError(null);
   };
 
@@ -247,6 +270,29 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
     }
   };
 
+  const saveLeads = async () => {
+    if (!canWrite) {
+      return;
+    }
+    const n = Number(draftMaxUnlocks);
+    if (!Number.isFinite(n) || n < 1) {
+      setError('Max unlocks must be at least 1.');
+      return;
+    }
+    setSavingLeads(true);
+    setError(null);
+    try {
+      const next = await updateLeadsSettings({maxUnlocks: Math.round(n)});
+      setMaxUnlocks(next.maxUnlocks);
+      setDraftMaxUnlocks(String(next.maxUnlocks));
+      setEditingLeads(false);
+    } catch (err) {
+      setError(isApiError(err) ? err.message : 'Could not save leads settings.');
+    } finally {
+      setSavingLeads(false);
+    }
+  };
+
   const toggleFeature = async (id: FeatureFlagId) => {
     if (!canWrite || savingFeatureId) {
       return;
@@ -274,6 +320,7 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
 
   const isEditing = canWrite && editing;
   const isBillingEditing = canWrite && editingBilling;
+  const isLeadsEditing = canWrite && editingLeads;
   const displayEmail = isEditing ? draftEmail : supportEmail;
   const displayPhone = isEditing ? draftPhone : supportPhone;
 
@@ -489,6 +536,79 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
                       variant="outline"
                       className={actionButtonClass}
                       onClick={startBillingEdit}>
+                      Edit
+                    </Button>
+                  )}
+                </TableCell>
+              </td>
+            ) : null}
+          </tr>
+        </DataTable>
+      </div>
+
+      <h2 className="mb-4 text-lg font-semibold text-foreground">Leads</h2>
+      <div className="mb-8">
+        <DataTable
+          columnHeaderClassNames={canWrite ? [undefined, 'text-right'] : undefined}
+          columns={canWrite ? ['Max unlocks', 'Actions'] : ['Max unlocks']}>
+          <tr
+            className={cn(
+              'border-b border-border last:border-0',
+              isLeadsEditing && 'bg-primary-soft/30',
+            )}>
+            <td className="px-4 py-2">
+              <TableCell>
+                {isLeadsEditing ? (
+                  <input
+                    type="number"
+                    min={1}
+                    step={1}
+                    className={tableInputClass}
+                    value={draftMaxUnlocks}
+                    onChange={event => setDraftMaxUnlocks(event.target.value)}
+                    disabled={savingLeads}
+                  />
+                ) : (
+                  <span className="font-medium text-foreground">{maxUnlocks}</span>
+                )}
+              </TableCell>
+            </td>
+            {canWrite ? (
+              <td className="px-4 py-2">
+                <TableCell className="flex-nowrap justify-end gap-1">
+                  {isLeadsEditing ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className={actionButtonClass}
+                      disabled={savingLeads}
+                      onClick={cancelLeadsEdit}>
+                      Cancel
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className={cn(actionButtonClass, 'invisible pointer-events-none')}
+                      tabIndex={-1}
+                      aria-hidden>
+                      Cancel
+                    </Button>
+                  )}
+                  {isLeadsEditing ? (
+                    <Button
+                      size="sm"
+                      className={actionButtonClass}
+                      disabled={savingLeads}
+                      onClick={() => void saveLeads()}>
+                      {savingLeads ? 'Saving...' : 'Save'}
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className={actionButtonClass}
+                      onClick={startLeadsEdit}>
                       Edit
                     </Button>
                   )}
