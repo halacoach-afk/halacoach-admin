@@ -1,8 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import {Fragment, useCallback, useEffect, useMemo, useState} from 'react';
-import {ChevronDown, ChevronRight} from 'lucide-react';
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {ChevronDown, ChevronRight, Loader2} from 'lucide-react';
 import {
   approveVerificationFile,
   fetchVerificationFileBlob,
@@ -211,6 +218,12 @@ export function VerificationScreen({actor}: {actor: SessionUser}) {
     label: string;
   } | null>(null);
   const [acting, setActing] = useState(false);
+  /** Row button currently running approve/reject (spinner + disabled). */
+  const [actingFileId, setActingFileId] = useState<string | null>(null);
+  const [actingAction, setActingAction] = useState<'approve' | 'reject' | null>(
+    null,
+  );
+  const actingRef = useRef(false);
   const [viewer, setViewer] = useState<{
     professionalId: string;
     fileId: string;
@@ -287,7 +300,17 @@ export function VerificationScreen({actor}: {actor: SessionUser}) {
       setError('Please select a rejection reason.');
       return;
     }
+    if (actingRef.current) {
+      return;
+    }
+    actingRef.current = true;
+    // Close confirm UI first; spinner lives on the table action button.
+    setPendingFileApprove(null);
+    setPendingFileReject(null);
+    setRejectReason('');
     setActing(true);
+    setActingFileId(file.id);
+    setActingAction(action);
     setError(null);
     try {
       if (action === 'approve') {
@@ -295,14 +318,14 @@ export function VerificationScreen({actor}: {actor: SessionUser}) {
       } else {
         await rejectVerificationFile(item.id, file.id, {reason});
       }
-      setPendingFileReject(null);
-      setPendingFileApprove(null);
-      setRejectReason('');
       await load();
     } catch (err) {
       setError(isApiError(err) ? err.message : 'Could not update document status.');
     } finally {
+      actingRef.current = false;
       setActing(false);
+      setActingFileId(null);
+      setActingAction(null);
     }
   };
 
@@ -522,7 +545,9 @@ export function VerificationScreen({actor}: {actor: SessionUser}) {
                                         <>
                                           <Button
                                             size="sm"
-                                            disabled={acting || file.status === 'approved'}
+                                            disabled={
+                                              acting || file.status === 'approved'
+                                            }
                                             onClick={() =>
                                               setPendingFileApprove({
                                                 item: selected,
@@ -530,12 +555,21 @@ export function VerificationScreen({actor}: {actor: SessionUser}) {
                                                 label: meta.label,
                                               })
                                             }>
+                                            {actingFileId === file.id &&
+                                            actingAction === 'approve' ? (
+                                              <Loader2
+                                                className="size-4 animate-spin"
+                                                aria-hidden
+                                              />
+                                            ) : null}
                                             Approve
                                           </Button>
                                           <Button
                                             size="sm"
                                             variant="destructive"
-                                            disabled={acting || file.status === 'rejected'}
+                                            disabled={
+                                              acting || file.status === 'rejected'
+                                            }
                                             onClick={() => {
                                               setRejectReason('');
                                               setPendingFileReject({
@@ -544,6 +578,13 @@ export function VerificationScreen({actor}: {actor: SessionUser}) {
                                                 label: meta.label,
                                               });
                                             }}>
+                                            {actingFileId === file.id &&
+                                            actingAction === 'reject' ? (
+                                              <Loader2
+                                                className="size-4 animate-spin"
+                                                aria-hidden
+                                              />
+                                            ) : null}
                                             Reject
                                           </Button>
                                         </>
@@ -598,20 +639,33 @@ export function VerificationScreen({actor}: {actor: SessionUser}) {
                                         <>
                                           <Button
                                             size="sm"
-                                            disabled={acting || file.status === 'approved'}
+                                            disabled={
+                                              acting || file.status === 'approved'
+                                            }
                                             onClick={() =>
                                               setPendingFileApprove({
                                                 item: selected,
                                                 file,
-                                                label: file.originalName || 'Untyped document',
+                                                label:
+                                                  file.originalName ||
+                                                  'Untyped document',
                                               })
                                             }>
+                                            {actingFileId === file.id &&
+                                            actingAction === 'approve' ? (
+                                              <Loader2
+                                                className="size-4 animate-spin"
+                                                aria-hidden
+                                              />
+                                            ) : null}
                                             Approve
                                           </Button>
                                           <Button
                                             size="sm"
                                             variant="destructive"
-                                            disabled={acting || file.status === 'rejected'}
+                                            disabled={
+                                              acting || file.status === 'rejected'
+                                            }
                                             onClick={() => {
                                               setRejectReason('');
                                               setPendingFileReject({
@@ -620,6 +674,13 @@ export function VerificationScreen({actor}: {actor: SessionUser}) {
                                                 label: 'Untyped document',
                                               });
                                             }}>
+                                            {actingFileId === file.id &&
+                                            actingAction === 'reject' ? (
+                                              <Loader2
+                                                className="size-4 animate-spin"
+                                                aria-hidden
+                                              />
+                                            ) : null}
                                             Reject
                                           </Button>
                                         </>
@@ -661,12 +722,9 @@ export function VerificationScreen({actor}: {actor: SessionUser}) {
           if (!acting) setPendingFileApprove(null);
         }}
         onConfirm={() => {
-          if (!pendingFileApprove) return;
-          void onFileAction(
-            'approve',
-            pendingFileApprove.item,
-            pendingFileApprove.file,
-          );
+          if (!pendingFileApprove || acting) return;
+          const pending = pendingFileApprove;
+          void onFileAction('approve', pending.item, pending.file);
         }}
       />
 
@@ -694,14 +752,12 @@ export function VerificationScreen({actor}: {actor: SessionUser}) {
               <Button
                 variant="destructive"
                 disabled={acting || !rejectReason}
-                onClick={() =>
-                  void onFileAction(
-                    'reject',
-                    pendingFileReject.item,
-                    pendingFileReject.file,
-                    rejectReason,
-                  )
-                }>
+                onClick={() => {
+                  if (!pendingFileReject || acting || !rejectReason) return;
+                  const pending = pendingFileReject;
+                  const reason = rejectReason;
+                  void onFileAction('reject', pending.item, pending.file, reason);
+                }}>
                 Reject document
               </Button>
             </div>
