@@ -1,0 +1,21 @@
+name: Deploy staging to Vercel
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Vercel CLI
+        run: npm i -g vercel@68
+      - name: Deploy to Vercel staging project (remote build)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          # Build on Vercel infra (avoids next/font Google fetch failures on GHA runners)
+          vercel deploy --yes --prod --token="$VERCEL_TOKEN"

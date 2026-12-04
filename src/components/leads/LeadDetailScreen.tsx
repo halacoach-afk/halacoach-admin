@@ -401,10 +401,18 @@ export function LeadDetailScreen({id}: {id: string}) {
             />
           ) : (
             <DataTable
-              columns={['Name', 'Match', 'Cost', 'Notified']}
-              columnWidths={['40%', '15%', '15%', '30%']}>
+              columns={['Name', 'Match', 'Batch', 'Wave', 'Cost', 'Notified']}
+              columnWidths={['28%', '12%', '10%', '10%', '12%', '28%']}>
               {[...(lead.notifiedProfessionals ?? [])]
-                .sort((a, b) => (b.matchPercent ?? -1) - (a.matchPercent ?? -1))
+                .sort((a, b) => {
+                  const batchA = a.batch ?? 0;
+                  const batchB = b.batch ?? 0;
+                  if (batchA !== batchB) return batchA - batchB;
+                  const waveA = a.wave ?? 0;
+                  const waveB = b.wave ?? 0;
+                  if (waveA !== waveB) return waveA - waveB;
+                  return (b.matchPercent ?? -1) - (a.matchPercent ?? -1);
+                })
                 .map(row => {
                 const notified = formatPostedParts(row.notifiedAt);
                 return (
@@ -420,6 +428,12 @@ export function LeadDetailScreen({id}: {id: string}) {
                     </td>
                     <td className="px-4 py-3 align-top text-sm tabular-nums text-foreground">
                       {row.matchPercent != null ? `${row.matchPercent}%` : '-'}
+                    </td>
+                    <td className="px-4 py-3 align-top text-sm tabular-nums text-foreground">
+                      {row.batch != null ? row.batch : '-'}
+                    </td>
+                    <td className="px-4 py-3 align-top text-sm tabular-nums text-foreground">
+                      {row.wave != null ? row.wave : '-'}
                     </td>
                     <td className="px-4 py-3 align-top text-sm tabular-nums text-foreground">
                       {row.unlockCost != null ? row.unlockCost : '-'}

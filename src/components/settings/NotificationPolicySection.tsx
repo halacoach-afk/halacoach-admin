@@ -25,8 +25,10 @@ const CHANNEL_LABELS: Record<NotifyChannel, string> = {
 
 const FREQUENCY_LABELS: Record<NotifyFrequencyField, string> = {
   maxPerStretch: 'Max per stretch',
-  intervalHours: 'Interval (hours)',
+  intervalHours: 'Wave interval (hours)',
+  batchDurationHours: 'Batch duration (hours)',
   batchSize: 'Batch size',
+  maxBatches: 'Max batches',
   daysBefore: 'Days before expiry',
 };
 

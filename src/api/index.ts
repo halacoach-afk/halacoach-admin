@@ -639,6 +639,21 @@ export function updateBillingSettings(input: {vatPercent: number}) {
   });
 }
 
+export type LeadsSettings = {
+  maxUnlocks: number;
+};
+
+export function getLeadsSettings() {
+  return request<LeadsSettings>('/v1/platform-settings/leads');
+}
+
+export function updateLeadsSettings(input: {maxUnlocks: number}) {
+  return request<LeadsSettings>('/v1/platform-settings/leads', {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+}
+
 export type FeaturesSettings = {
   onlinePlansEnabled: boolean;
 };
@@ -748,6 +763,8 @@ export type NotifyFrequencyField =
   | 'maxPerStretch'
   | 'intervalHours'
   | 'batchSize'
+  | 'batchDurationHours'
+  | 'maxBatches'
   | 'daysBefore';
 
 export type NotificationPolicyEvent = {
