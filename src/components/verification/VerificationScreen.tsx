@@ -397,7 +397,7 @@ export function VerificationScreen({actor}: {actor: SessionUser}) {
       ) : (
         <DataTable
           columns={[
-            'Coach',
+            'Name',
             'Contact',
             'Status',
             'Documents',
