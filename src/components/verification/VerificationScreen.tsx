@@ -398,8 +398,7 @@ export function VerificationScreen({actor}: {actor: SessionUser}) {
         <DataTable
           columns={[
             'Coach',
-            'Email',
-            'Phone',
+            'Contact',
             'Status',
             'Documents',
             'Submitted',
@@ -421,6 +420,8 @@ export function VerificationScreen({actor}: {actor: SessionUser}) {
             const status = item.verificationStatus ?? 'pending';
             const docs = documentsProgressForItem(item, documentTypes);
             const expanded = selectedId === item.id;
+            const email = item.email?.trim() || '';
+            const phone = item.phone?.trim() || '';
             return (
               <Fragment key={item.id}>
                 <tr className="border-b border-border last:border-0">
@@ -431,9 +432,26 @@ export function VerificationScreen({actor}: {actor: SessionUser}) {
                       {item.name}
                     </Link>
                   </td>
-                  <td className="px-4 py-3 text-sm text-foreground">{item.email || '—'}</td>
-                  <td className="px-4 py-3 text-sm text-foreground">
-                    {item.phone || '—'}
+                  <td className="px-4 py-3">
+                    {email || phone ? (
+                      <div>
+                        {email ? (
+                          <div className="text-sm text-foreground">{email}</div>
+                        ) : null}
+                        {phone ? (
+                          <div
+                            className={
+                              email
+                                ? 'text-xs text-muted-foreground'
+                                : 'text-sm text-foreground'
+                            }>
+                            {phone}
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <span className="text-sm text-muted-foreground">—</span>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <Badge tone={queueStatusTone(status)}>
@@ -476,7 +494,7 @@ export function VerificationScreen({actor}: {actor: SessionUser}) {
                 </tr>
                 {expanded && selected ? (
                   <tr className="border-b border-border bg-muted/30 last:border-0">
-                    <td colSpan={7} className="px-4 py-4">
+                    <td colSpan={6} className="px-4 py-4">
                       {(() => {
                         const submittedDocs = documentTypes.filter(meta => {
                           const file = fileByType.get(meta.id);
