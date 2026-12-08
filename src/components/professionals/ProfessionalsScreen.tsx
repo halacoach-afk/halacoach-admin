@@ -127,12 +127,12 @@ function contactLine(value: string, verified: boolean, muted = false) {
   const display = value.trim();
   if (!display) return null;
   return (
-    <div>
-      <div className={muted ? 'text-xs text-muted-foreground' : 'text-sm text-foreground'}>
+    <div className="flex flex-wrap items-baseline gap-x-1.5">
+      <span className={muted ? 'text-xs text-muted-foreground' : 'text-sm text-foreground'}>
         {display}
-      </div>
+      </span>
       {!verified ? (
-        <div className="text-xs text-muted-foreground">(unverified)</div>
+        <span className="shrink-0 text-xs text-muted-foreground">(unverified)</span>
       ) : null}
     </div>
   );
