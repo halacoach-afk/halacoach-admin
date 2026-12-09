@@ -114,8 +114,8 @@ export function Sidebar({actor, className}: {actor: SessionUser; className?: str
             type="button"
             className="flex size-10 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-card hover:text-destructive"
             onClick={() => setSignOutOpen(true)}
-            aria-label="Sign out"
-            title="Sign out">
+            aria-label="Logout"
+            title="Logout">
             <LogOut size={16} strokeWidth={1.8} />
           </button>
         </div>
@@ -124,9 +124,9 @@ export function Sidebar({actor, className}: {actor: SessionUser; className?: str
         ? createPortal(
             <ConfirmDialog
               open={signOutOpen}
-              title="Sign out?"
-              body="You can sign back in anytime with your account details."
-              confirmLabel="Sign out"
+              title="Logout?"
+              body="You can login again anytime with your account details."
+              confirmLabel="Logout"
               destructive
               onClose={() => setSignOutOpen(false)}
               onConfirm={() => {
