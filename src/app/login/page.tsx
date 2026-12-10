@@ -93,7 +93,7 @@ export default function LoginPage() {
                 <ShieldCheck className="size-5" strokeWidth={1.8} />
               </span>
               <div>
-                <h2 className="text-xl font-bold tracking-tight text-foreground">Sign in</h2>
+                <h2 className="text-xl font-bold tracking-tight text-foreground">Login</h2>
               </div>
             </div>
 
@@ -133,7 +133,7 @@ export default function LoginPage() {
               ) : null}
 
               <Button type="submit" size="lg" className="w-full" disabled={loading}>
-                {loading ? 'Signing in...' : 'Sign in'}
+                {loading ? 'Logging in...' : 'Login'}
               </Button>
             </form>
           </div>

@@ -81,8 +81,7 @@ type ColumnFilters = {
 type FilterColumnKey =
   | 'id'
   | 'name'
-  | 'email'
-  | 'phone'
+  | 'contact'
   | 'serviceIds'
   | 'location'
   | 'joined'
@@ -94,8 +93,7 @@ type FilterColumnKey =
 const COLUMN_SORT_BY: Record<FilterColumnKey, ProfessionalSortBy> = {
   id: 'id',
   name: 'name',
-  email: 'email',
-  phone: 'phone',
+  contact: 'email',
   serviceIds: 'services',
   location: 'location',
   joined: 'joined',
@@ -125,17 +123,31 @@ const EMPTY_COLUMN_FILTERS: ColumnFilters = {
   profileMax: '',
 };
 
-function contactCell(value: string, verified: boolean) {
+function contactLine(value: string, verified: boolean, muted = false) {
   const display = value.trim();
-  if (!display) {
+  if (!display) return null;
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-1.5">
+      <span className={muted ? 'text-xs text-muted-foreground' : 'text-sm text-foreground'}>
+        {display}
+      </span>
+      {!verified ? (
+        <span className="shrink-0 text-xs text-muted-foreground">(unverified)</span>
+      ) : null}
+    </div>
+  );
+}
+
+function contactCell(email: string, emailVerified: boolean, phone: string, phoneVerified: boolean) {
+  const emailLine = contactLine(email, emailVerified);
+  const phoneLine = contactLine(phone, phoneVerified, Boolean(email.trim()));
+  if (!emailLine && !phoneLine) {
     return <span className="text-sm text-muted-foreground">—</span>;
   }
   return (
-    <div>
-      <div className="text-sm text-foreground">{display}</div>
-      {!verified ? (
-        <div className="text-xs text-muted-foreground">(unverified)</div>
-      ) : null}
+    <div className="flex flex-col gap-0.5">
+      {emailLine}
+      {phoneLine}
     </div>
   );
 }
@@ -197,8 +209,7 @@ function formatJoined(iso: string | null | undefined) {
 const COLUMN_CHIP_LABELS: Record<FilterColumnKey, string> = {
   id: 'ID',
   name: 'Name',
-  email: 'Email',
-  phone: 'Number',
+  contact: 'Contact',
   serviceIds: 'Services',
   location: 'Location',
   joined: 'Joined',
@@ -219,6 +230,7 @@ function clearedColumnSlice(key: FilterColumnKey): Partial<ColumnFilters> {
   if (key === 'joined') return {createdFrom: '', createdTo: ''};
   if (key === 'credits') return {creditsMin: '', creditsMax: ''};
   if (key === 'profile') return {profileMin: '', profileMax: ''};
+  if (key === 'contact') return {email: '', phone: ''};
   if (key === 'serviceIds') return {serviceIds: []};
   if (key === 'verificationStatuses') return {verificationStatuses: []};
   if (key === 'accountStatuses') return {accountStatuses: []};
@@ -239,11 +251,15 @@ function activeFilterChips(
   if (filters.name.trim()) {
     chips.push({key: 'name', text: `${COLUMN_CHIP_LABELS.name}: ${filters.name.trim()}`});
   }
-  if (filters.email.trim()) {
-    chips.push({key: 'email', text: `${COLUMN_CHIP_LABELS.email}: ${filters.email.trim()}`});
-  }
-  if (filters.phone.trim()) {
-    chips.push({key: 'phone', text: `${COLUMN_CHIP_LABELS.phone}: ${filters.phone.trim()}`});
+  if (filters.email.trim() || filters.phone.trim()) {
+    const parts = [
+      filters.email.trim() ? `Email ${filters.email.trim()}` : null,
+      filters.phone.trim() ? `Number ${filters.phone.trim()}` : null,
+    ].filter(Boolean);
+    chips.push({
+      key: 'contact',
+      text: `${COLUMN_CHIP_LABELS.contact}: ${parts.join(' · ')}`,
+    });
   }
   if (filters.serviceIds.length) {
     chips.push({
@@ -299,6 +315,8 @@ function isColumnActive(filters: ColumnFilters, key: FilterColumnKey): boolean {
       return Boolean(filters.creditsMin.trim() || filters.creditsMax.trim());
     case 'profile':
       return Boolean(filters.profileMin.trim() || filters.profileMax.trim());
+    case 'contact':
+      return Boolean(filters.email.trim() || filters.phone.trim());
     case 'serviceIds':
       return filters.serviceIds.length > 0;
     case 'verificationStatuses':
@@ -718,24 +736,23 @@ export function ProfessionalsScreen({actor}: {actor: SessionUser}) {
       />,
     ),
     header(
-      'email',
-      'Email',
-      <ExcelFilterTextField
-        value={draftFilters.email}
-        onChange={v => patchDraft('email', v)}
-        placeholder="Contains…"
-        autoFocus
-      />,
-    ),
-    header(
-      'phone',
-      'Number',
-      <ExcelFilterTextField
-        value={draftFilters.phone}
-        onChange={v => patchDraft('phone', v)}
-        placeholder="Contains…"
-        autoFocus
-      />,
+      'contact',
+      'Contact',
+      <>
+        <ExcelFilterTextField
+          label="Email"
+          value={draftFilters.email}
+          onChange={v => patchDraft('email', v)}
+          placeholder="Contains…"
+          autoFocus
+        />
+        <ExcelFilterTextField
+          label="Number"
+          value={draftFilters.phone}
+          onChange={v => patchDraft('phone', v)}
+          placeholder="Contains…"
+        />
+      </>,
     ),
     header(
       'serviceIds',
@@ -993,13 +1010,13 @@ export function ProfessionalsScreen({actor}: {actor: SessionUser}) {
         }>
         {loading && rows.length === 0 ? (
           <tr>
-            <td colSpan={13} className="px-4 py-8 text-center text-sm text-muted-foreground">
+            <td colSpan={12} className="px-4 py-8 text-center text-sm text-muted-foreground">
               Searching…
             </td>
           </tr>
         ) : rows.length === 0 ? (
           <tr>
-            <td colSpan={13} className="px-4 py-6">
+            <td colSpan={12} className="px-4 py-6">
               <EmptyState
                 title="No professionals match"
                 body="Try another filter or clear the column filters."
@@ -1037,10 +1054,12 @@ export function ProfessionalsScreen({actor}: {actor: SessionUser}) {
                   </div>
                 </td>
                 <td className="px-4 py-3">
-                  {contactCell(row.email, Boolean(row.emailVerified))}
-                </td>
-                <td className="px-4 py-3">
-                  {contactCell(row.phone, Boolean(row.phoneVerified))}
+                  {contactCell(
+                    row.email,
+                    Boolean(row.emailVerified),
+                    row.phone,
+                    Boolean(row.phoneVerified),
+                  )}
                 </td>
                 <td className="px-4 py-3">
                   {serviceNames.length > 0 ? (

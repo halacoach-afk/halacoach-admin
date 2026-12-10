@@ -186,8 +186,7 @@ export function SupportScreen({
             'Subject',
             'Message',
             'Name',
-            'Email',
-            'Phone',
+            'Contact',
             'Type',
             'Status',
             'Received',
@@ -207,6 +206,8 @@ export function SupportScreen({
           }>
           {rows.map(row => {
             const href = profileHref(row);
+            const email = row.userEmail?.trim() || '';
+            const phone = row.userPhone?.trim() || '';
             return (
               <tr key={row.id} className="border-t border-border">
                 <td className="px-4 py-3 text-sm tabular-nums text-muted-foreground whitespace-nowrap">
@@ -233,9 +234,26 @@ export function SupportScreen({
                     row.userName
                   )}
                 </td>
-                <td className="px-4 py-3 text-sm text-muted-foreground">{row.userEmail}</td>
-                <td className="px-4 py-3 text-sm text-muted-foreground">
-                  {row.userPhone?.trim() ? row.userPhone : '—'}
+                <td className="px-4 py-3">
+                  {email || phone ? (
+                    <div className="flex flex-col gap-0.5">
+                      {email ? (
+                        <div className="text-sm text-muted-foreground">{email}</div>
+                      ) : null}
+                      {phone ? (
+                        <div
+                          className={
+                            email
+                              ? 'text-xs text-muted-foreground'
+                              : 'text-sm text-muted-foreground'
+                          }>
+                          {phone}
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <span className="text-sm text-muted-foreground">—</span>
+                  )}
                 </td>
                 <td className="px-4 py-3">
                   <Badge

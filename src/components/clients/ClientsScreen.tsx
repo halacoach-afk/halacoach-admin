@@ -42,17 +42,36 @@ function accountStatusTone(status: AccountStatus) {
   return 'primary' as const;
 }
 
-function contactCell(value: string, verified: boolean) {
+function contactLine(value: string, verified: boolean, muted = false) {
   const display = value.trim();
-  if (!display) {
+  if (!display) return null;
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-1.5">
+      <span className={muted ? 'text-xs text-muted-foreground' : 'text-sm text-foreground'}>
+        {display}
+      </span>
+      {!verified ? (
+        <span className="shrink-0 text-xs text-muted-foreground">(unverified)</span>
+      ) : null}
+    </div>
+  );
+}
+
+function contactCell(
+  email: string,
+  emailVerified: boolean,
+  phone: string,
+  phoneVerified: boolean,
+) {
+  const emailLine = contactLine(email, emailVerified);
+  const phoneLine = contactLine(phone, phoneVerified, Boolean(email.trim()));
+  if (!emailLine && !phoneLine) {
     return <span className="text-sm text-muted-foreground">—</span>;
   }
   return (
-    <div>
-      <div className="text-sm text-foreground">{display}</div>
-      {!verified ? (
-        <div className="text-xs text-muted-foreground">(unverified)</div>
-      ) : null}
+    <div className="flex flex-col gap-0.5">
+      {emailLine}
+      {phoneLine}
     </div>
   );
 }
@@ -159,8 +178,7 @@ export function ClientsScreen() {
           columns={[
             'ID',
             'Name',
-            'Email',
-            'Number',
+            'Contact',
             'Birth date',
             'Status',
             'Profile',
@@ -188,10 +206,12 @@ export function ClientsScreen() {
                 </td>
                 <td className="px-4 py-3 font-medium text-foreground">{row.name}</td>
                 <td className="px-4 py-3">
-                  {contactCell(row.email, Boolean(row.emailVerified))}
-                </td>
-                <td className="px-4 py-3">
-                  {contactCell(row.phone, Boolean(row.phoneVerified))}
+                  {contactCell(
+                    row.email,
+                    Boolean(row.emailVerified),
+                    row.phone,
+                    Boolean(row.phoneVerified),
+                  )}
                 </td>
                 <td className="px-4 py-3">
                   {(() => {
