@@ -887,11 +887,11 @@ export function ProfessionalsScreen({actor}: {actor: SessionUser}) {
       {error ? <ErrorState body={error} onRetry={() => void load()} /> : null}
 
       <FilterBar>
-        <label className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+        <label className="flex w-full min-w-0 items-center gap-2 text-sm text-muted-foreground sm:w-auto">
           <span className="whitespace-nowrap font-medium">Status</span>
           <select
             aria-label="Filter by account status"
-            className="h-9 min-w-[11rem] rounded-xl border border-border bg-card px-3 text-sm font-medium text-foreground outline-none focus:border-primary"
+            className="h-9 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm font-medium text-foreground outline-none focus:border-primary sm:w-auto sm:min-w-[11rem]"
             value={
               appliedFilters.accountStatuses.length === 1
                 ? appliedFilters.accountStatuses[0]
