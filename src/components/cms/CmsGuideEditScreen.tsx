@@ -41,7 +41,7 @@ const emptyContent = (): CmsResourceGuideContent => ({
 });
 
 const fieldClass =
-  'mt-1 w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary';
+  'mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary';
 const labelClass = 'text-sm font-medium text-foreground';
 
 function sourcesFromLocale(locale?: CmsResourceGuideLocale): SourceRow[] {
@@ -247,7 +247,7 @@ export function CmsGuideEditScreen({
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-4">
+        <section className="space-y-3 rounded-xl border border-border bg-card p-4">
           <h2 className="font-semibold text-foreground">English</h2>
           <label className="block">
             <span className={labelClass}>Title</span>
@@ -288,7 +288,7 @@ export function CmsGuideEditScreen({
           />
         </section>
 
-        <section className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-4">
+        <section className="space-y-3 rounded-xl border border-border bg-card p-4">
           <h2 className="font-semibold text-foreground">Arabic</h2>
           <label className="block">
             <span className={labelClass}>Title</span>

@@ -317,7 +317,7 @@ export function SupportDetailModal({
                           disabled={saving}
                           onClick={() => setStatus(option)}
                           className={cn(
-                            'min-w-0 whitespace-normal rounded-xl px-2 py-2.5 text-xs font-semibold transition-colors',
+                            'rounded-xl px-2 py-2.5 text-xs font-semibold transition-colors',
                             selected
                               ? 'bg-primary text-white'
                               : 'text-muted-foreground hover:bg-muted hover:text-foreground',

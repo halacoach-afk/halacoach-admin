@@ -13,7 +13,7 @@ import {useConfirm} from '@/components/ui/confirm';
 import {cn} from '@/lib/cn';
 
 const tableSelectClass =
-  'h-9 w-full min-w-0 max-w-xs rounded-lg border border-border bg-background px-2.5 text-sm outline-none focus:border-primary';
+  'h-9 w-full max-w-xs rounded-lg border border-border bg-background px-2.5 text-sm outline-none focus:border-primary';
 const actionButtonClass = 'w-[4.75rem] shrink-0 justify-center';
 
 const PROVIDER_LABELS: Record<SmsProviderId, string> = {
@@ -79,7 +79,6 @@ export function SmsProviderSection({
       <h2 className="mb-4 text-lg font-semibold text-foreground">SMS delivery</h2>
       <div className="mb-8">
         <DataTable
-          fit
           columnHeaderClassNames={canWrite ? [undefined, 'text-right'] : undefined}
           columns={canWrite ? ['Provider', 'Actions'] : ['Provider']}>
           <tr
@@ -124,7 +123,7 @@ export function SmsProviderSection({
                     <Button
                       size="sm"
                       variant="outline"
-                      className={cn(actionButtonClass, 'invisible pointer-events-none max-md:hidden')}
+                      className={cn(actionButtonClass, 'invisible pointer-events-none')}
                       tabIndex={-1}
                       aria-hidden>
                       Cancel

@@ -522,8 +522,8 @@ function CreditLimitsFields({
   ];
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-card">
-      <table className="w-full min-w-0 text-sm">
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <table className="w-full text-sm">
         <thead className="bg-muted/40 text-left text-muted-foreground">
           <tr>
             <th className="px-4 py-2.5 font-medium">Option</th>
@@ -721,8 +721,8 @@ function CreditTable({
           role="region"
           aria-labelledby={headerId}
           className="border-t border-border px-3 pb-3 pt-2 sm:px-4 sm:pb-4">
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full min-w-0 text-sm">
+          <div className="overflow-hidden rounded-lg border border-border">
+            <table className="w-full text-sm">
               <thead className="bg-muted/40 text-left text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">Option</th>

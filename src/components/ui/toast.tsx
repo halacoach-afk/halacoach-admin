@@ -93,7 +93,7 @@ export function ToastProvider({children}: {children: ReactNode}) {
             role="alert"
             onClick={dismiss}
             className={cn(
-              'pointer-events-auto flex min-w-0 max-w-[min(22.5rem,calc(100vw-2rem))] items-center gap-3 rounded-full border border-border bg-card px-4 py-2.5 text-start shadow-md transition-all duration-200',
+              'pointer-events-auto flex max-w-[360px] items-center gap-3 rounded-full border border-border bg-card px-4 py-2.5 text-start shadow-md transition-all duration-200',
             )}>
             <span
               className={cn(
@@ -107,9 +107,9 @@ export function ToastProvider({children}: {children: ReactNode}) {
               )}
             </span>
             <span className="min-w-0">
-              <span className="block break-words text-sm font-medium text-foreground">{toast.title}</span>
+              <span className="block text-sm font-medium text-foreground">{toast.title}</span>
               {toast.description ? (
-                <span className="mt-0.5 block break-words text-xs text-muted-foreground">
+                <span className="mt-0.5 block text-xs text-muted-foreground">
                   {toast.description}
                 </span>
               ) : null}

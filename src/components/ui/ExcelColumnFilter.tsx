@@ -13,7 +13,7 @@ import {ArrowDownAZ, ArrowUpAZ, ChevronDown} from 'lucide-react';
 import {cn} from '@/lib/cn';
 
 const panelInputClass =
-  'h-9 w-full min-w-0 max-w-full rounded-lg border border-border bg-background px-2.5 text-sm text-foreground outline-none focus:border-primary';
+  'h-9 w-full rounded-lg border border-border bg-background px-2.5 text-sm text-foreground outline-none focus:border-primary';
 
 const PANEL_WIDTH_FALLBACK = 224; // w-56
 const PANEL_HEIGHT_FALLBACK = 280;

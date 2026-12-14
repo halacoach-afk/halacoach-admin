@@ -285,9 +285,7 @@ function PrefField({
         <span className="text-primary">{icon}</span>
         {label}
       </p>
-      <div className="mt-1 break-words text-sm font-medium text-foreground [overflow-wrap:anywhere]">
-        {value ?? '—'}
-      </div>
+      <div className="mt-1 text-sm font-medium text-foreground">{value ?? '—'}</div>
     </div>
   );
 }

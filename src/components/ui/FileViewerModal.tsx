@@ -120,8 +120,8 @@ export function FileViewerModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative z-10 flex h-[min(90dvh,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-lg">
-        <div className="flex flex-wrap items-start gap-3 border-b border-border px-4 py-3">
+        className="relative z-10 flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-lg">
+        <div className="flex items-start gap-3 border-b border-border px-4 py-3">
           <h2
             id={titleId}
             className="min-w-0 flex-1 truncate text-base font-semibold text-foreground">
