@@ -48,6 +48,7 @@ export const ACTIVITY_EVENT_LABELS: Record<string, string> = {
   'online_plan.checkin': 'Plan check-in',
   'online_plan.progress_updated': 'Progress updated',
   'admin.created': 'Admin created',
+  'admin.invited': 'Admin invited',
   'admin.updated': 'Admin updated',
   'admin.deleted': 'Admin deleted',
   'admin.role_created': 'Admin role created',

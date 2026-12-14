@@ -4,7 +4,7 @@ import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect, useState} from 'react';
 import {ArrowLeft} from 'lucide-react';
-import {deleteAdmin, getAdmin, isApiError, updateAdmin, type SessionUser} from '@/api';
+import {deleteAdmin, getAdmin, isApiError, resendAdminInvite, updateAdmin, type SessionUser} from '@/api';
 import type {AdminRoleRecord, AdminUserDetail} from '@/api/types';
 import {listAdminRoles} from '@/lib/apis';
 import {cn} from '@/lib/cn';
@@ -43,6 +43,8 @@ export function AdminDetailScreen({actor, id}: {actor: SessionUser; id: string})
   const [pendingDisable, setPendingDisable] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [role, setRole] = useState('');
 
@@ -113,6 +115,26 @@ export function AdminDetailScreen({actor, id}: {actor: SessionUser; id: string})
     }
   };
 
+  const onResend = async () => {
+    if (!admin) return;
+    setResending(true);
+    setSaveError(null);
+    setNotice(null);
+    try {
+      const result = await resendAdminInvite(admin.id);
+      setAdmin(await getAdmin(admin.id));
+      setNotice(
+        result.emailSent
+          ? `Invite resent to ${admin.email}.`
+          : `Invite saved for ${admin.email}, but email is not configured on this server. The link was written to the API log.`,
+      );
+    } catch (err) {
+      setSaveError(isApiError(err) ? err.message : 'Could not resend invite.');
+    } finally {
+      setResending(false);
+    }
+  };
+
   const confirmDelete = async () => {
     if (!admin) return;
     setDeleting(true);
@@ -139,6 +161,23 @@ export function AdminDetailScreen({actor, id}: {actor: SessionUser; id: string})
 
   const roleName = roles.find(item => item.slug === admin.role)?.name ?? roleLabel(admin.role);
   const isSelf = admin.id === actor.id;
+  const invitePending = admin.status === 'invited' || admin.status === 'invite_expired';
+  const statusLabel =
+    admin.status === 'invited'
+      ? 'Invited'
+      : admin.status === 'invite_expired'
+        ? 'Invite expired'
+        : admin.active
+          ? 'Active'
+          : 'Disabled';
+  const statusTone =
+    admin.status === 'invited'
+      ? 'sky'
+      : admin.status === 'invite_expired'
+        ? 'warning'
+        : admin.active
+          ? 'primary'
+          : 'danger';
 
   return (
     <>
@@ -164,6 +203,10 @@ export function AdminDetailScreen({actor, id}: {actor: SessionUser; id: string})
 
       {saveError ? (
         <p className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-destructive">{saveError}</p>
+      ) : null}
+
+      {notice ? (
+        <p className="mb-4 rounded-xl bg-primary-soft px-4 py-3 text-sm text-primary-deep">{notice}</p>
       ) : null}
 
       <h2 className="mb-4 text-lg font-semibold text-foreground">Details</h2>
@@ -193,7 +236,9 @@ export function AdminDetailScreen({actor, id}: {actor: SessionUser; id: string})
                   autoFocus
                 />
               ) : (
-                <span className="font-medium text-foreground">{admin.name}</span>
+                <span className="font-medium text-foreground">
+                  {admin.name.trim() || (invitePending ? 'Invited' : '—')}
+                </span>
               )}
             </td>
             <td className="px-4 py-2 text-sm text-muted-foreground">{admin.email}</td>
@@ -214,9 +259,7 @@ export function AdminDetailScreen({actor, id}: {actor: SessionUser; id: string})
               )}
             </td>
             <td className="px-4 py-2">
-              <Badge tone={admin.active ? 'primary' : 'danger'}>
-                {admin.active ? 'Active' : 'Disabled'}
-              </Badge>
+              <Badge tone={statusTone}>{statusLabel}</Badge>
             </td>
             <td className="px-4 py-2 text-sm text-foreground">{formatWhen(admin.lastLogin)}</td>
             {canWrite ? (
@@ -239,15 +282,25 @@ export function AdminDetailScreen({actor, id}: {actor: SessionUser; id: string})
                       <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
                         Edit
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={isSelf}
-                        onClick={() =>
-                          admin.active ? setPendingDisable(true) : void toggleActive()
-                        }>
-                        {admin.active ? 'Disable' : 'Enable'}
-                      </Button>
+                      {invitePending ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={resending}
+                          onClick={() => void onResend()}>
+                          {resending ? 'Sending...' : 'Resend invite'}
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={isSelf}
+                          onClick={() =>
+                            admin.active ? setPendingDisable(true) : void toggleActive()
+                          }>
+                          {admin.active ? 'Disable' : 'Enable'}
+                        </Button>
+                      )}
                       <Button
                         size="sm"
                         variant="danger"
@@ -285,9 +338,13 @@ export function AdminDetailScreen({actor, id}: {actor: SessionUser; id: string})
 
       <ConfirmDialog
         open={pendingDelete}
-        title="Delete this user?"
-        body="This can’t be undone."
-        confirmLabel={deleting ? 'Deleting...' : 'Delete'}
+        title={invitePending ? 'Cancel this invite?' : 'Delete this user?'}
+        body={
+          invitePending
+            ? `${admin.email} will not be able to use the invite link.`
+            : 'This can’t be undone.'
+        }
+        confirmLabel={deleting ? 'Deleting...' : invitePending ? 'Cancel invite' : 'Delete'}
         destructive
         onClose={() => {
           if (!deleting) setPendingDelete(false);
