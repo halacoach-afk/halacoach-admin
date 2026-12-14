@@ -23,7 +23,6 @@ import {
 } from '@/api';
 import {Badge} from '@/components/ui/Badge';
 import {Button} from '@/components/ui/Button';
-import {Card} from '@/components/ui/Card';
 import {ConfirmDialog} from '@/components/ui/ConfirmDialog';
 import {DataTable, FilterBar} from '@/components/ui/DataTable';
 import {EmptyState} from '@/components/ui/EmptyState';
@@ -33,7 +32,6 @@ import {LoadingState} from '@/components/ui/LoadingState';
 import {PageHeader} from '@/components/ui/PageHeader';
 import {PaginationBar} from '@/components/ui/PaginationBar';
 import {SearchField} from '@/components/ui/SearchField';
-import {cn} from '@/lib/cn';
 import {can} from '@/lib/permissions';
 import {
   DEFAULT_PER_PAGE,
@@ -186,240 +184,7 @@ function ReasonSelect({
   );
 }
 
-function useIsMdUp() {
-  const [matches, setMatches] = useState(true);
-
-  useEffect(() => {
-    const media = window.matchMedia('(min-width: 768px)');
-    const onChange = () => setMatches(media.matches);
-    onChange();
-    media.addEventListener('change', onChange);
-    return () => media.removeEventListener('change', onChange);
-  }, []);
-
-  return matches;
-}
-
-type VisibleDoc = {
-  key: string;
-  title: string;
-  description?: string;
-  file: VerificationFile;
-  required: boolean;
-  approveLabel: string;
-  rejectLabel: string;
-};
-
-function visibleDocuments(
-  documentTypes: VerificationDocTypeMeta[],
-  fileByType: Map<string, VerificationFile>,
-  untypedFiles: VerificationFile[],
-  filter: Filter,
-): VisibleDoc[] {
-  const docs: VisibleDoc[] = [];
-  for (const meta of documentTypes) {
-    const file = fileByType.get(meta.id);
-    if (!file || !documentMatchesFilter(file, filter)) continue;
-    docs.push({
-      key: meta.id,
-      title: meta.label,
-      description: meta.description,
-      file,
-      required: meta.required,
-      approveLabel: meta.label,
-      rejectLabel: meta.label,
-    });
-  }
-  for (const file of untypedFiles) {
-    if (!documentMatchesFilter(file, filter)) continue;
-    docs.push({
-      key: file.id,
-      title: 'Untyped document',
-      file,
-      required: false,
-      approveLabel: file.originalName || 'Untyped document',
-      rejectLabel: 'Untyped document',
-    });
-  }
-  return docs;
-}
-
-function DocumentActions({
-  file,
-  canWrite,
-  acting,
-  actingFileId,
-  actingAction,
-  onView,
-  onApprove,
-  onReject,
-  className,
-}: {
-  file: VerificationFile;
-  canWrite: boolean;
-  acting: boolean;
-  actingFileId: string | null;
-  actingAction: 'approve' | 'reject' | null;
-  onView: () => void;
-  onApprove: () => void;
-  onReject: () => void;
-  className?: string;
-}) {
-  return (
-    <div className={cn('inline-flex flex-wrap justify-end gap-1', className)}>
-      <Button size="sm" variant="outline" onClick={onView}>
-        View
-      </Button>
-      {canWrite ? (
-        <>
-          <Button
-            size="sm"
-            disabled={acting || file.status === 'approved'}
-            onClick={onApprove}>
-            {actingFileId === file.id && actingAction === 'approve' ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden />
-            ) : null}
-            Approve
-          </Button>
-          <Button
-            size="sm"
-            variant="destructive"
-            disabled={acting || file.status === 'rejected'}
-            onClick={onReject}>
-            {actingFileId === file.id && actingAction === 'reject' ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden />
-            ) : null}
-            Reject
-          </Button>
-        </>
-      ) : null}
-    </div>
-  );
-}
-
-function DocStatus({file}: {file: VerificationFile}) {
-  const display = file.displayStatus ?? file.status;
-  return (
-    <>
-      <Badge tone={statusTone(display)}>{statusLabel(display)}</Badge>
-      {file.rejectedReason ? (
-        <div className="mt-1 text-xs text-destructive">{file.rejectedReason}</div>
-      ) : null}
-    </>
-  );
-}
-
-function ReviewDocuments({
-  layout,
-  documentTypes,
-  fileByType,
-  untypedFiles,
-  filter,
-  canWrite,
-  acting,
-  actingFileId,
-  actingAction,
-  onView,
-  onApprove,
-  onReject,
-}: {
-  layout: 'table' | 'cards';
-  documentTypes: VerificationDocTypeMeta[];
-  fileByType: Map<string, VerificationFile>;
-  untypedFiles: VerificationFile[];
-  filter: Filter;
-  canWrite: boolean;
-  acting: boolean;
-  actingFileId: string | null;
-  actingAction: 'approve' | 'reject' | null;
-  onView: (file: VerificationFile) => void;
-  onApprove: (file: VerificationFile, label: string) => void;
-  onReject: (file: VerificationFile, label: string) => void;
-}) {
-  const docs = visibleDocuments(documentTypes, fileByType, untypedFiles, filter);
-  if (docs.length === 0) {
-    return (
-      <p className="px-1 py-2 text-sm text-muted-foreground">{filterEmptyMessage(filter)}</p>
-    );
-  }
-
-  const actions = (doc: VisibleDoc) => (
-    <DocumentActions
-      file={doc.file}
-      canWrite={canWrite}
-      acting={acting}
-      actingFileId={actingFileId}
-      actingAction={actingAction}
-      onView={() => onView(doc.file)}
-      onApprove={() => onApprove(doc.file, doc.approveLabel)}
-      onReject={() => onReject(doc.file, doc.rejectLabel)}
-      className={layout === 'cards' ? 'mt-3 flex w-full justify-start' : undefined}
-    />
-  );
-
-  if (layout === 'cards') {
-    return (
-      <div className="space-y-3">
-        {docs.map(doc => (
-          <div key={doc.key} className="rounded-xl border border-border bg-card p-3">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="font-medium text-foreground">{doc.title}</div>
-                {doc.description ? (
-                  <div className="text-xs text-muted-foreground">{doc.description}</div>
-                ) : null}
-              </div>
-              <Badge tone={doc.required ? 'warning' : 'muted'} className="shrink-0">
-                {doc.required ? 'Required' : 'Optional'}
-              </Badge>
-            </div>
-            <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-2 text-sm">
-              <dt className="text-muted-foreground">Expires</dt>
-              <dd className="min-w-0 text-end text-muted-foreground">
-                {doc.file.expiresAt || '—'}
-              </dd>
-              <dt className="text-muted-foreground">Status</dt>
-              <dd className="min-w-0 text-end">
-                <DocStatus file={doc.file} />
-              </dd>
-            </dl>
-            {actions(doc)}
-          </div>
-        ))}
-      </div>
-    );
-  }
-
-  return (
-    <DataTable columns={['Document', 'Expires', 'Type', 'Status', '']}>
-      {docs.map(doc => (
-        <tr key={doc.key} className="border-b border-border last:border-0">
-          <td className="px-4 py-3">
-            <div className="font-medium text-foreground">{doc.title}</div>
-            {doc.description ? (
-              <div className="text-xs text-muted-foreground">{doc.description}</div>
-            ) : null}
-          </td>
-          <td className="px-4 py-3 text-sm text-muted-foreground">
-            {doc.file.expiresAt || '—'}
-          </td>
-          <td className="px-4 py-3">
-            <Badge tone={doc.required ? 'warning' : 'muted'}>
-              {doc.required ? 'Required' : 'Optional'}
-            </Badge>
-          </td>
-          <td className="px-4 py-3">
-            <DocStatus file={doc.file} />
-          </td>
-          <td className="px-4 py-3 text-end">{actions(doc)}</td>
-        </tr>
-      ))}
-    </DataTable>
-  );
-}
-
 export function VerificationScreen({actor}: {actor: SessionUser}) {
-  const isMdUp = useIsMdUp();
   const canWrite = can(actor, 'verification:write');
   const [queue, setQueue] = useState<VerificationQueueItem[]>([]);
   const [meta, setMeta] = useState<PaginationMeta>(emptyPaginationMeta());
@@ -629,126 +394,6 @@ export function VerificationScreen({actor}: {actor: SessionUser}) {
                   : 'No coaches are waiting for document review right now.'
           }
         />
-      ) : !isMdUp ? (
-        <>
-          <div className="space-y-3">
-            {queue.map(item => {
-              const status = item.verificationStatus ?? 'pending';
-              const docs = documentsProgressForItem(item, documentTypes);
-              const expanded = selectedId === item.id;
-              const email = item.email?.trim() || '';
-              const phone = item.phone?.trim() || '';
-              const submitted = formatSubmittedParts(item.submittedAt);
-              return (
-                <Card key={item.id} className="p-4 sm:p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <Link
-                        href={`/professionals/${item.id}`}
-                        className="break-words font-medium text-primary hover:underline">
-                        {item.name}
-                      </Link>
-                      {email || phone ? (
-                        <div className="mt-1">
-                          {email ? (
-                            <div className="break-words text-sm text-foreground">{email}</div>
-                          ) : null}
-                          {phone ? (
-                            <div
-                              className={
-                                email
-                                  ? 'break-words text-xs text-muted-foreground'
-                                  : 'break-words text-sm text-foreground'
-                              }>
-                              {phone}
-                            </div>
-                          ) : null}
-                        </div>
-                      ) : (
-                        <div className="mt-1 text-sm text-muted-foreground">—</div>
-                      )}
-                    </div>
-                    <Badge tone={queueStatusTone(status)} className="shrink-0">
-                      {verificationLabels[status as keyof typeof verificationLabels] ??
-                        statusLabel(status)}
-                    </Badge>
-                  </div>
-                  <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-2 text-sm">
-                    <dt className="text-muted-foreground">Documents</dt>
-                    <dd className="text-end tabular-nums text-foreground">
-                      {docs.approved}/{docs.submitted} approved
-                      <div className="text-xs text-muted-foreground">
-                        {docs.submitted}/{docs.total} submitted
-                      </div>
-                    </dd>
-                    <dt className="text-muted-foreground">Submitted</dt>
-                    <dd className="text-end text-foreground">
-                      {submitted ? (
-                        <>
-                          <div>{submitted.date}</div>
-                          <div className="text-xs text-muted-foreground">{submitted.time}</div>
-                        </>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </dd>
-                  </dl>
-                  <div className="mt-3 flex justify-end">
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-                      aria-expanded={expanded}
-                      onClick={() =>
-                        setSelectedId(current => (current === item.id ? null : item.id))
-                      }>
-                      Review
-                      {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-                    </button>
-                  </div>
-                  {expanded && selected ? (
-                    <div className="mt-3 rounded-xl bg-muted/30 p-3">
-                      <ReviewDocuments
-                        layout="cards"
-                        documentTypes={documentTypes}
-                        fileByType={fileByType}
-                        untypedFiles={untypedFiles}
-                        filter={filter}
-                        canWrite={canWrite}
-                        acting={acting}
-                        actingFileId={actingFileId}
-                        actingAction={actingAction}
-                        onView={file =>
-                          setViewer({
-                            professionalId: selected.id,
-                            fileId: file.id,
-                            name: file.originalName,
-                          })
-                        }
-                        onApprove={(file, label) =>
-                          setPendingFileApprove({item: selected, file, label})
-                        }
-                        onReject={(file, label) => {
-                          setRejectReason('');
-                          setPendingFileReject({item: selected, file, label});
-                        }}
-                      />
-                    </div>
-                  ) : null}
-                </Card>
-              );
-            })}
-          </div>
-          <PaginationBar
-            variant="standalone"
-            meta={meta}
-            disabled={loading || acting}
-            onPageChange={next => void load(next)}
-            onPerPageChange={next => {
-              setPage(1);
-              setPerPage(next);
-            }}
-          />
-        </>
       ) : (
         <DataTable
           columns={[
@@ -850,31 +495,222 @@ export function VerificationScreen({actor}: {actor: SessionUser}) {
                 {expanded && selected ? (
                   <tr className="border-b border-border bg-muted/30 last:border-0">
                     <td colSpan={6} className="px-4 py-4">
-                      <ReviewDocuments
-                        layout="table"
-                        documentTypes={documentTypes}
-                        fileByType={fileByType}
-                        untypedFiles={untypedFiles}
-                        filter={filter}
-                        canWrite={canWrite}
-                        acting={acting}
-                        actingFileId={actingFileId}
-                        actingAction={actingAction}
-                        onView={file =>
-                          setViewer({
-                            professionalId: selected.id,
-                            fileId: file.id,
-                            name: file.originalName,
-                          })
+                      {(() => {
+                        const submittedDocs = documentTypes.filter(meta => {
+                          const file = fileByType.get(meta.id);
+                          return file ? documentMatchesFilter(file, filter) : false;
+                        });
+                        const visibleUntyped = untypedFiles.filter(file =>
+                          documentMatchesFilter(file, filter),
+                        );
+                        if (submittedDocs.length === 0 && visibleUntyped.length === 0) {
+                          return (
+                            <p className="px-1 py-2 text-sm text-muted-foreground">
+                              {filterEmptyMessage(filter)}
+                            </p>
+                          );
                         }
-                        onApprove={(file, label) =>
-                          setPendingFileApprove({item: selected, file, label})
-                        }
-                        onReject={(file, label) => {
-                          setRejectReason('');
-                          setPendingFileReject({item: selected, file, label});
-                        }}
-                      />
+                        return (
+                          <DataTable columns={['Document', 'Expires', 'Type', 'Status', '']}>
+                            {submittedDocs.map(meta => {
+                              const file = fileByType.get(meta.id)!;
+                              const display = file.displayStatus ?? file.status;
+                              return (
+                                <tr
+                                  key={meta.id}
+                                  className="border-b border-border last:border-0">
+                                  <td className="px-4 py-3">
+                                    <div className="font-medium text-foreground">{meta.label}</div>
+                                    {meta.description ? (
+                                      <div className="text-xs text-muted-foreground">
+                                        {meta.description}
+                                      </div>
+                                    ) : null}
+                                  </td>
+                                  <td className="px-4 py-3 text-sm text-muted-foreground">
+                                    {file.expiresAt || '—'}
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    <Badge tone={meta.required ? 'warning' : 'muted'}>
+                                      {meta.required ? 'Required' : 'Optional'}
+                                    </Badge>
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    <Badge tone={statusTone(display)}>
+                                      {statusLabel(display)}
+                                    </Badge>
+                                    {file.rejectedReason ? (
+                                      <div className="mt-1 text-xs text-destructive">
+                                        {file.rejectedReason}
+                                      </div>
+                                    ) : null}
+                                  </td>
+                                  <td className="px-4 py-3 text-end">
+                                    <div className="inline-flex flex-wrap justify-end gap-1">
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() =>
+                                          setViewer({
+                                            professionalId: selected.id,
+                                            fileId: file.id,
+                                            name: file.originalName,
+                                          })
+                                        }>
+                                        View
+                                      </Button>
+                                      {canWrite ? (
+                                        <>
+                                          <Button
+                                            size="sm"
+                                            disabled={
+                                              acting || file.status === 'approved'
+                                            }
+                                            onClick={() =>
+                                              setPendingFileApprove({
+                                                item: selected,
+                                                file,
+                                                label: meta.label,
+                                              })
+                                            }>
+                                            {actingFileId === file.id &&
+                                            actingAction === 'approve' ? (
+                                              <Loader2
+                                                className="size-4 animate-spin"
+                                                aria-hidden
+                                              />
+                                            ) : null}
+                                            Approve
+                                          </Button>
+                                          <Button
+                                            size="sm"
+                                            variant="destructive"
+                                            disabled={
+                                              acting || file.status === 'rejected'
+                                            }
+                                            onClick={() => {
+                                              setRejectReason('');
+                                              setPendingFileReject({
+                                                item: selected,
+                                                file,
+                                                label: meta.label,
+                                              });
+                                            }}>
+                                            {actingFileId === file.id &&
+                                            actingAction === 'reject' ? (
+                                              <Loader2
+                                                className="size-4 animate-spin"
+                                                aria-hidden
+                                              />
+                                            ) : null}
+                                            Reject
+                                          </Button>
+                                        </>
+                                      ) : null}
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                            {visibleUntyped.map(file => {
+                              const display = file.displayStatus ?? file.status;
+                              return (
+                                <tr
+                                  key={file.id}
+                                  className="border-b border-border last:border-0">
+                                  <td className="px-4 py-3">
+                                    <div className="font-medium text-foreground">
+                                      Untyped document
+                                    </div>
+                                  </td>
+                                  <td className="px-4 py-3 text-sm text-muted-foreground">
+                                    {file.expiresAt || '—'}
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    <Badge tone="muted">Optional</Badge>
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    <Badge tone={statusTone(display)}>
+                                      {statusLabel(display)}
+                                    </Badge>
+                                    {file.rejectedReason ? (
+                                      <div className="mt-1 text-xs text-destructive">
+                                        {file.rejectedReason}
+                                      </div>
+                                    ) : null}
+                                  </td>
+                                  <td className="px-4 py-3 text-end">
+                                    <div className="inline-flex flex-wrap justify-end gap-1">
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() =>
+                                          setViewer({
+                                            professionalId: selected.id,
+                                            fileId: file.id,
+                                            name: file.originalName,
+                                          })
+                                        }>
+                                        View
+                                      </Button>
+                                      {canWrite ? (
+                                        <>
+                                          <Button
+                                            size="sm"
+                                            disabled={
+                                              acting || file.status === 'approved'
+                                            }
+                                            onClick={() =>
+                                              setPendingFileApprove({
+                                                item: selected,
+                                                file,
+                                                label:
+                                                  file.originalName ||
+                                                  'Untyped document',
+                                              })
+                                            }>
+                                            {actingFileId === file.id &&
+                                            actingAction === 'approve' ? (
+                                              <Loader2
+                                                className="size-4 animate-spin"
+                                                aria-hidden
+                                              />
+                                            ) : null}
+                                            Approve
+                                          </Button>
+                                          <Button
+                                            size="sm"
+                                            variant="destructive"
+                                            disabled={
+                                              acting || file.status === 'rejected'
+                                            }
+                                            onClick={() => {
+                                              setRejectReason('');
+                                              setPendingFileReject({
+                                                item: selected,
+                                                file,
+                                                label: 'Untyped document',
+                                              });
+                                            }}>
+                                            {actingFileId === file.id &&
+                                            actingAction === 'reject' ? (
+                                              <Loader2
+                                                className="size-4 animate-spin"
+                                                aria-hidden
+                                              />
+                                            ) : null}
+                                            Reject
+                                          </Button>
+                                        </>
+                                      ) : null}
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </DataTable>
+                        );
+                      })()}
                     </td>
                   </tr>
                 ) : null}
