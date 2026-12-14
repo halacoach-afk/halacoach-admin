@@ -100,7 +100,7 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen overflow-hidden bg-background">
+    <div className="relative flex min-h-screen overflow-x-hidden bg-background">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0"
@@ -110,7 +110,7 @@ export default function ForgotPasswordPage() {
         }}
       />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-10 px-6 py-12 lg:flex-row lg:items-stretch lg:gap-0 lg:px-10 lg:py-16">
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-8 px-4 py-8 sm:gap-10 sm:px-6 sm:py-12 lg:flex-row lg:items-stretch lg:gap-0 lg:px-10 lg:py-16">
         <section className="login-brand flex flex-1 flex-col justify-center lg:pe-16">
           <div className="inline-flex size-14 items-center justify-center rounded-2xl bg-primary text-white shadow-lg shadow-primary/25">
             <KeyRound className="size-7" strokeWidth={1.75} />
@@ -127,7 +127,7 @@ export default function ForgotPasswordPage() {
         </section>
 
         <section className="login-card flex w-full flex-col justify-center lg:w-[26rem] lg:shrink-0">
-          <div className="rounded-3xl border border-border/80 bg-card/95 p-8 shadow-[0_24px_60px_-28px_rgba(15,118,110,0.35)] backdrop-blur-sm sm:p-10">
+          <div className="rounded-3xl border border-border/80 bg-card/95 p-5 shadow-[0_24px_60px_-28px_rgba(15,118,110,0.35)] backdrop-blur-sm sm:p-8 lg:p-10">
             <div className="flex items-center gap-3">
               <span className="grid size-10 place-items-center rounded-xl bg-primary-soft text-primary">
                 <ShieldCheck className="size-5" strokeWidth={1.8} />

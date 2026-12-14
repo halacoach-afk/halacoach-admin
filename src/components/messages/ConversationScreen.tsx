@@ -151,7 +151,7 @@ export function ConversationScreen({id}: {id: string}) {
                 </div>
                 <div
                   className={cn(
-                    'max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed',
+                    'max-w-[85%] min-w-0 break-words rounded-2xl px-4 py-3 text-sm leading-relaxed',
                     isClient
                       ? 'rounded-br-md bg-primary text-white'
                       : isSystem

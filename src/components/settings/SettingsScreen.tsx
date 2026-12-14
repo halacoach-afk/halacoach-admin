@@ -36,8 +36,8 @@ import {can} from '@/lib/permissions';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const tableInputClass =
-  'h-9 w-full rounded-lg border border-border bg-background px-2.5 text-sm outline-none focus:border-primary';
-const tableCellClass = 'flex h-9 items-center';
+  'h-9 w-full min-w-0 rounded-lg border border-border bg-background px-2.5 text-sm outline-none focus:border-primary';
+const tableCellClass = 'flex min-h-9 items-center';
 const actionButtonClass = 'w-[4.75rem] shrink-0 justify-center';
 
 type FeatureFlagId = keyof FeaturesSettings;
@@ -405,7 +405,7 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
                     <Button
                       size="sm"
                       variant="outline"
-                      className={cn(actionButtonClass, 'invisible pointer-events-none')}
+                      className={cn(actionButtonClass, 'invisible pointer-events-none max-md:hidden')}
                       tabIndex={-1}
                       aria-hidden>
                       Cancel
@@ -438,6 +438,7 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
       <h2 className="mb-4 text-lg font-semibold text-foreground">Features</h2>
       <div className="mb-8">
         <DataTable
+          fit
           columnHeaderClassNames={[undefined, undefined, 'text-right']}
           columns={['Feature', 'Status', 'Actions']}>
           {FEATURE_FLAGS.map(flag => {
@@ -446,8 +447,8 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
             return (
               <tr key={flag.id} className="border-b border-border last:border-0">
                 <td className="px-4 py-3 align-middle">
-                  <p className="font-medium text-foreground">{flag.title}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">{flag.description}</p>
+                  <p className="break-words font-medium text-foreground">{flag.title}</p>
+                  <p className="mt-1 break-words text-sm text-muted-foreground">{flag.description}</p>
                 </td>
                 <td className="px-4 py-3 align-middle whitespace-nowrap">
                   <span className="text-sm font-medium text-foreground">
@@ -473,6 +474,7 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
       <h2 className="mb-4 text-lg font-semibold text-foreground">Billing</h2>
       <div className="mb-8">
         <DataTable
+          fit
           columnHeaderClassNames={canWrite ? [undefined, 'text-right'] : undefined}
           columns={canWrite ? ['VAT (%)', 'Actions'] : ['VAT (%)']}>
           <tr
@@ -516,7 +518,7 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
                     <Button
                       size="sm"
                       variant="outline"
-                      className={cn(actionButtonClass, 'invisible pointer-events-none')}
+                      className={cn(actionButtonClass, 'invisible pointer-events-none max-md:hidden')}
                       tabIndex={-1}
                       aria-hidden>
                       Cancel
@@ -549,6 +551,7 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
       <h2 className="mb-4 text-lg font-semibold text-foreground">Leads</h2>
       <div className="mb-8">
         <DataTable
+          fit
           columnHeaderClassNames={canWrite ? [undefined, 'text-right'] : undefined}
           columns={canWrite ? ['Max unlocks', 'Actions'] : ['Max unlocks']}>
           <tr
@@ -589,7 +592,7 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
                     <Button
                       size="sm"
                       variant="outline"
-                      className={cn(actionButtonClass, 'invisible pointer-events-none')}
+                      className={cn(actionButtonClass, 'invisible pointer-events-none max-md:hidden')}
                       tabIndex={-1}
                       aria-hidden>
                       Cancel

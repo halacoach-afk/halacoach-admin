@@ -227,8 +227,8 @@ export function NotificationBell() {
                           <span className="mt-1.5 size-1.5 shrink-0" aria-hidden />
                         )}
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold text-foreground">{n.title}</p>
-                          <p className="mt-0.5 text-sm leading-snug text-muted-foreground">
+                          <p className="break-words text-sm font-semibold text-foreground">{n.title}</p>
+                          <p className="mt-0.5 break-words text-sm leading-snug text-muted-foreground">
                             {n.body}
                           </p>
                           <p className="mt-1 text-xs text-muted-foreground">

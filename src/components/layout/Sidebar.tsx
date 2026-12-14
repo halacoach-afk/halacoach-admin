@@ -77,6 +77,7 @@ export function Sidebar({actor, className}: {actor: SessionUser; className?: str
             <Link
               key={item.href}
               href={item.href}
+              title={item.label}
               className={cn(
                 'flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition',
                 active

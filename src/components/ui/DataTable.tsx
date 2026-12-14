@@ -10,6 +10,7 @@ export function DataTable({
   tableClassName,
   columnWidths,
   columnHeaderClassNames,
+  fit = false,
 }: {
   columns: ReactNode[];
   children: ReactNode;
@@ -21,6 +22,11 @@ export function DataTable({
   /** Optional column widths; prefer content-sized columns when omitted. */
   columnWidths?: string[];
   columnHeaderClassNames?: (string | undefined)[];
+  /**
+   * Keep the table inside its card and allow cell text to wrap.
+   * Wide data grids should leave this off so they scroll horizontally instead.
+   */
+  fit?: boolean;
 }) {
   return (
     <div
@@ -28,16 +34,18 @@ export function DataTable({
         'max-w-full overflow-hidden rounded-2xl border border-border bg-card',
         className,
       )}>
-      <div className="overflow-x-auto overflow-y-hidden">
+      <div className="min-w-0 overflow-x-auto overflow-y-hidden">
         <table
           className={cn(
             // Fill the card; grow past 100% when nowrap content needs horizontal scroll.
             'w-full text-left text-sm',
             columnWidths?.length
               ? 'table-fixed'
-              : 'min-w-max table-auto',
+              : fit
+                ? 'min-w-0 table-auto'
+                : 'min-w-max table-auto',
             // Keep body cells compact; headers must stay fully readable (never ellipsis/crop).
-            '[&_td]:whitespace-nowrap',
+            !fit && '[&_td]:whitespace-nowrap',
             '[&_th]:min-w-max [&_th]:overflow-visible [&_th]:whitespace-nowrap',
             tableClassName,
           )}>

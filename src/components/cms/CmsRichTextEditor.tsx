@@ -237,7 +237,9 @@ export function CmsRichTextEditor({
           <Link2 size={15} />
         </ToolbarButton>
       </div>
-      <EditorContent editor={editor} />
+      <div className="min-w-0 overflow-x-auto">
+        <EditorContent editor={editor} />
+      </div>
     </div>
   );
 }

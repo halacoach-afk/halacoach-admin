@@ -67,7 +67,7 @@ function CatalogActions({
         <Button
           size="sm"
           variant="outline"
-          className={cn(actionButtonClass, 'invisible pointer-events-none')}
+          className={cn(actionButtonClass, 'invisible pointer-events-none max-md:hidden')}
           tabIndex={-1}
           aria-hidden>
           Cancel
