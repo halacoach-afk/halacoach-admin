@@ -18,6 +18,7 @@ import {
 } from '@/api';
 import {Badge} from '@/components/ui/Badge';
 import {Button} from '@/components/ui/Button';
+import {Card} from '@/components/ui/Card';
 import {FoundingCrown} from '@/components/ui/FoundingCrown';
 import {ConfirmDialog} from '@/components/ui/ConfirmDialog';
 import {DataTable, FilterBar} from '@/components/ui/DataTable';
@@ -307,6 +308,131 @@ function activeFilterChips(
   return chips;
 }
 
+function useIsMdUp() {
+  const [matches, setMatches] = useState(true);
+
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 768px)');
+    const onChange = () => setMatches(media.matches);
+    onChange();
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+
+  return matches;
+}
+
+function ProfessionalCard({
+  row,
+  isSelected,
+  selectionDisabled,
+  onToggle,
+}: {
+  row: ProfessionalSummary;
+  isSelected: boolean;
+  selectionDisabled: boolean;
+  onToggle: () => void;
+}) {
+  const pct = completionPercent(row.profileCompletion);
+  const serviceNames = servicesList(row);
+  const joined = formatJoined(row.createdAt);
+  const location = row.location?.trim();
+  const status = accountStatus(row);
+
+  return (
+    <Card className="p-4 sm:p-4">
+      <div className="flex items-start gap-3">
+        <input
+          type="checkbox"
+          className="mt-1 size-4 shrink-0 rounded border-border"
+          checked={isSelected}
+          disabled={selectionDisabled}
+          onChange={onToggle}
+          aria-label={`Select ${row.name}`}
+        />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <span className="break-words font-medium text-foreground">{row.name}</span>
+              {row.isFoundingProfessional ? <FoundingCrown /> : null}
+            </div>
+            <Link
+              href={`/professionals/${row.id}`}
+              className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary hover:underline">
+              View
+              <ChevronRight size={16} />
+            </Link>
+          </div>
+          <div className="mt-2 min-w-0 break-words [&_*]:min-w-0 [&_*]:break-words">
+            {contactCell(
+              row.email,
+              Boolean(row.emailVerified),
+              row.phone,
+              Boolean(row.phoneVerified),
+            )}
+          </div>
+          <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-2 text-sm">
+            <dt className="text-muted-foreground">ID</dt>
+            <dd className="text-end font-medium tabular-nums text-foreground">{row.id}</dd>
+            <dt className="text-muted-foreground">Services</dt>
+            <dd className="min-w-0 text-end">
+              {serviceNames.length > 0 ? (
+                <div className="flex flex-wrap justify-end gap-1">
+                  {serviceNames.map(name => (
+                    <Badge key={name} tone="primary">
+                      {name}
+                    </Badge>
+                  ))}
+                </div>
+              ) : (
+                <span className="text-muted-foreground">—</span>
+              )}
+            </dd>
+            <dt className="text-muted-foreground">Location</dt>
+            <dd className="min-w-0 break-words text-end">
+              {location ? (
+                <span className="text-foreground">{location}</span>
+              ) : (
+                <span className="text-muted-foreground">—</span>
+              )}
+            </dd>
+            <dt className="text-muted-foreground">Joined</dt>
+            <dd className="text-end text-foreground">
+              {joined ? (
+                <>
+                  <div>{joined.date}</div>
+                  <div className="text-xs text-muted-foreground">{joined.time}</div>
+                </>
+              ) : (
+                <span className="text-muted-foreground">—</span>
+              )}
+            </dd>
+            <dt className="text-muted-foreground">Verification</dt>
+            <dd className="text-end">
+              <Badge tone={verificationTone(row.verificationStatus)}>
+                {verificationLabels[row.verificationStatus]}
+              </Badge>
+            </dd>
+            <dt className="text-muted-foreground">Status</dt>
+            <dd className="text-end">
+              <Badge tone={accountStatusTone(status)}>{accountStatusLabels[status]}</Badge>
+            </dd>
+            <dt className="text-muted-foreground">Credits</dt>
+            <dd className="text-end font-medium tabular-nums text-foreground">{row.credits}</dd>
+            <dt className="text-muted-foreground">Profile</dt>
+            <dd className="flex items-center justify-end gap-2">
+              <div className="h-1.5 w-16 overflow-hidden rounded-full bg-muted">
+                <div className="h-full rounded-full bg-primary" style={{width: `${pct}%`}} />
+              </div>
+              <span className="text-xs text-muted-foreground">{pct}%</span>
+            </dd>
+          </dl>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 function isColumnActive(filters: ColumnFilters, key: FilterColumnKey): boolean {
   switch (key) {
     case 'joined':
@@ -329,6 +455,7 @@ function isColumnActive(filters: ColumnFilters, key: FilterColumnKey): boolean {
 }
 
 export function ProfessionalsScreen({actor}: {actor: SessionUser}) {
+  const isMdUp = useIsMdUp();
   const canWrite = can(actor, 'professionals:write');
   const [rows, setRows] = useState<ProfessionalSummary[]>([]);
   const [meta, setMeta] = useState<PaginationMeta>(emptyPaginationMeta());
@@ -528,6 +655,10 @@ export function ProfessionalsScreen({actor}: {actor: SessionUser}) {
     clearSelection();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedQ, appliedFilters, sortBy, sortDir]);
+
+  useEffect(() => {
+    setOpenFilter(null);
+  }, [isMdUp]);
 
   const pageIds = useMemo(() => rows.map(row => String(row.id)), [rows]);
   const selectedOnPage = useMemo(
@@ -994,6 +1125,53 @@ export function ProfessionalsScreen({actor}: {actor: SessionUser}) {
         </div>
       ) : null}
 
+      {!isMdUp ? (
+        <>
+          <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-border bg-card px-3 py-2.5 shadow-sm">
+            {columns.map((column, index) =>
+              typeof column === 'string' ? null : (
+                <div key={index} className="shrink-0">
+                  {column}
+                </div>
+              ),
+            )}
+          </div>
+          {loading && rows.length === 0 ? (
+            <Card className="py-8 text-center text-sm text-muted-foreground">Searching…</Card>
+          ) : rows.length === 0 ? (
+            <EmptyState
+              title="No professionals match"
+              body="Try another filter or clear the column filters."
+            />
+          ) : (
+            <div className="space-y-3">
+              {rows.map(row => {
+                const rowId = String(row.id);
+                const isSelected = selectedIds.has(rowId);
+                return (
+                  <ProfessionalCard
+                    key={row.id}
+                    row={row}
+                    isSelected={isSelected}
+                    selectionDisabled={!isSelected && selectedCount >= MAX_BULK_IDS}
+                    onToggle={() => toggleSelectOne(rowId, row)}
+                  />
+                );
+              })}
+            </div>
+          )}
+          <PaginationBar
+            variant="standalone"
+            meta={meta}
+            disabled={loading}
+            onPageChange={next => void load(next)}
+            onPerPageChange={next => {
+              setPage(1);
+              setPerPage(next);
+            }}
+          />
+        </>
+      ) : (
       <DataTable
         columns={columns}
         pagination={
@@ -1128,6 +1306,7 @@ export function ProfessionalsScreen({actor}: {actor: SessionUser}) {
           })
         )}
       </DataTable>
+      )}
 
       <ConfirmDialog
         open={pendingBulk !== null}
