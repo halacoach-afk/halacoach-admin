@@ -16,6 +16,7 @@ import {
   ExcelFilterSelectField,
   ExcelFilterTextField,
 } from '@/components/ui/ExcelColumnFilter';
+import {Card} from '@/components/ui/Card';
 import {DataTable} from '@/components/ui/DataTable';
 import {ErrorState} from '@/components/ui/ErrorState';
 import {PaginationBar} from '@/components/ui/PaginationBar';
@@ -85,6 +86,101 @@ function dateFilterValue(local: string) {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
+function ActivityEntityList({row}: {row: ActivityLogEntry}) {
+  if (row.entities.length === 0) return <>—</>;
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
+      {row.entities.map((entity, index) => {
+        const href = activityEntityHref(entity, row.entities);
+        const typeLabel = activityEntityTypeLabel(entity.type);
+        const key = `${entity.type}:${entity.id}`;
+        return (
+          <span key={key} className="inline-flex items-center gap-1">
+            {index > 0 ? <span className="text-muted-foreground/50">·</span> : null}
+            <span>
+              {typeLabel}{' '}
+              {href ? (
+                <Link href={href} className="text-primary hover:underline">
+                  #{entity.id}
+                </Link>
+              ) : (
+                <span>#{entity.id}</span>
+              )}
+            </span>
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function ActivityLogCard({row}: {row: ActivityLogEntry}) {
+  const when = formatActivityWhenParts(row.occurredAt);
+  const kind = resolveActivityActorKind(row);
+  const actorHref = activityActorHref(row);
+  const actorName = activityActorLabel(row);
+  const details = activitySummary(row);
+
+  return (
+    <Card className="p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-foreground">{activityEventLabel(row.event)}</p>
+          <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
+            {when ? (
+              <>
+                <span className="text-foreground">{when.absolute}</span>
+                <span className="text-muted-foreground/80"> · {when.relative}</span>
+              </>
+            ) : (
+              '—'
+            )}
+          </p>
+        </div>
+        <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">
+          #{row.id}
+        </span>
+      </div>
+      <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-2 text-sm">
+        <dt className="text-muted-foreground">Actor</dt>
+        <dd className="min-w-0 text-end text-foreground">
+          {actorHref && actorName !== '—' ? (
+            <Link href={actorHref} className="font-medium text-primary hover:underline">
+              {actorName}
+            </Link>
+          ) : (
+            <span>{actorName}</span>
+          )}
+        </dd>
+        <dt className="text-muted-foreground">Actor type</dt>
+        <dd className="text-end text-foreground">{activityActorKindLabel(kind)}</dd>
+        <dt className="text-muted-foreground">Entities</dt>
+        <dd className="min-w-0 text-end text-muted-foreground">
+          <div className="flex justify-end">
+            <ActivityEntityList row={row} />
+          </div>
+        </dd>
+      </dl>
+      <p className="mt-3 border-t border-border pt-3 text-sm text-muted-foreground">{details}</p>
+    </Card>
+  );
+}
+
+function useIsMdUp() {
+  const [matches, setMatches] = useState(true);
+
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 768px)');
+    const onChange = () => setMatches(media.matches);
+    onChange();
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+
+  return matches;
+}
+
 function isColumnActive(filters: Filters, key: ColumnKey) {
   if (key === 'id') return Boolean(filters.id.trim());
   if (key === 'when') return Boolean(filters.from || filters.to);
@@ -146,6 +242,7 @@ type Props = {
 };
 
 export function ActivityLogsTable({scope, compactFilters = false}: Props) {
+  const isMdUp = useIsMdUp();
   const [rows, setRows] = useState<ActivityLogEntry[]>([]);
   const [meta, setMeta] = useState<PaginationMeta>(emptyPaginationMeta());
   const [page, setPage] = useState(1);
@@ -175,6 +272,10 @@ export function ActivityLogsTable({scope, compactFilters = false}: Props) {
       setHasLoaded(true);
     }
   };
+
+  useEffect(() => {
+    setOpenColumn(null);
+  }, [isMdUp]);
 
   useEffect(() => {
     setApplied(EMPTY_FILTERS);
@@ -326,33 +427,66 @@ export function ActivityLogsTable({scope, compactFilters = false}: Props) {
   const colSpan = columns.length;
   const showSpinner = loading && rows.length === 0;
   const showEmpty = !loading && rows.length === 0;
+  const pagination =
+    rows.length > 0 || meta.total > 0 ? (
+      <PaginationBar
+        variant={isMdUp ? 'embedded' : 'standalone'}
+        meta={meta}
+        disabled={loading}
+        onPageChange={next => void load(next)}
+        onPerPageChange={next => {
+          setPage(1);
+          setPerPage(next);
+        }}
+      />
+    ) : undefined;
+
+  const errorBanner = error ? (
+    <div className="mb-3">
+      <ErrorState body={error} onRetry={() => void load(hasLoaded ? page : 1)} />
+    </div>
+  ) : null;
+
+  if (!isMdUp) {
+    return (
+      <>
+        {errorBanner}
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-border bg-card px-3 py-2.5 shadow-sm">
+          {columns.map((column, index) =>
+            typeof column === 'string' ? null : (
+              <div key={index} className="shrink-0">
+                {column}
+              </div>
+            ),
+          )}
+        </div>
+        {showSpinner ? (
+          <Card className="py-10 text-center">
+            <div className="inline-flex items-center gap-3 text-sm text-muted-foreground">
+              <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-border border-t-primary" />
+              Loading activity…
+            </div>
+          </Card>
+        ) : showEmpty ? (
+          <Card className="whitespace-normal py-10 text-center text-sm text-muted-foreground">
+            No activity found. Try widening column filters or wait for new events.
+          </Card>
+        ) : (
+          <div className="space-y-3">
+            {rows.map(row => (
+              <ActivityLogCard key={row.id} row={row} />
+            ))}
+          </div>
+        )}
+        {pagination}
+      </>
+    );
+  }
 
   return (
     <>
-      {error ? (
-        <div className="mb-3">
-          <ErrorState
-            body={error}
-            onRetry={() => void load(hasLoaded ? page : 1)}
-          />
-        </div>
-      ) : null}
-      <DataTable
-        columns={columns}
-        pagination={
-          rows.length > 0 || meta.total > 0 ? (
-            <PaginationBar
-              variant="embedded"
-              meta={meta}
-              disabled={loading}
-              onPageChange={next => void load(next)}
-              onPerPageChange={next => {
-                setPage(1);
-                setPerPage(next);
-              }}
-            />
-          ) : undefined
-        }>
+      {errorBanner}
+      <DataTable columns={columns} pagination={pagination}>
         {showSpinner ? (
           <tr>
             <td colSpan={colSpan} className="px-4 py-10 text-center">
@@ -408,34 +542,7 @@ export function ActivityLogsTable({scope, compactFilters = false}: Props) {
                   {activityActorKindLabel(kind)}
                 </td>
                 <td className="whitespace-normal px-4 py-3 align-top text-sm text-muted-foreground">
-                  {row.entities.length === 0 ? (
-                    '—'
-                  ) : (
-                    <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
-                      {row.entities.map((entity, index) => {
-                        const href = activityEntityHref(entity, row.entities);
-                        const typeLabel = activityEntityTypeLabel(entity.type);
-                        const key = `${entity.type}:${entity.id}`;
-                        return (
-                          <span key={key} className="inline-flex items-center gap-1">
-                            {index > 0 ? (
-                              <span className="text-muted-foreground/50">·</span>
-                            ) : null}
-                            <span>
-                              {typeLabel}{' '}
-                              {href ? (
-                                <Link href={href} className="text-primary hover:underline">
-                                  #{entity.id}
-                                </Link>
-                              ) : (
-                                <span>#{entity.id}</span>
-                              )}
-                            </span>
-                          </span>
-                        );
-                      })}
-                    </div>
-                  )}
+                  <ActivityEntityList row={row} />
                 </td>
                 <td className="max-w-[18rem] whitespace-normal px-4 py-3 align-top text-sm text-muted-foreground">
                   {details}
