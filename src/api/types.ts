@@ -26,12 +26,16 @@ export type AdminPermission =
 
 export type AdminRole = string;
 
+export type AdminAccountStatus = 'active' | 'invited' | 'invite_expired' | 'disabled';
+
 export type AdminUser = {
   id: number;
   name: string;
   email: string;
   role: AdminRole;
   active: boolean;
+  /** active, waiting on an invite link, expired invite, or manually disabled. */
+  status?: AdminAccountStatus;
   lastLogin: string | null;
   createdAt: string;
   customPermissions?: AdminPermission[] | null;
@@ -93,10 +97,20 @@ export type LoginInput = {
 };
 
 export type InviteAdminInput = {
-  name: string;
   email: string;
   role: AdminRole;
-  password: string;
+};
+
+export type InviteAdminResult = {
+  admin: AdminUser;
+  emailSent: boolean;
+  resent: boolean;
+};
+
+export type AdminInvitePreview = {
+  email: string;
+  roleName: string;
+  expiresAt: string;
 };
 
 export type UpdateAdminInput = {

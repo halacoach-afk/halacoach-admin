@@ -7,8 +7,9 @@ export function middleware(request: NextRequest) {
   const raw = request.cookies.get(appConfig.sessionCookie)?.value; 
   const user = decodeSession(raw);
   const pathname = request.nextUrl.pathname;
+  const isInvite = pathname.startsWith('/invite/');
   const isPublicAuth =
-    pathname === '/login' || pathname === '/forgot-password';
+    pathname === '/login' || pathname === '/forgot-password' || isInvite;
 
   if (!user && !isPublicAuth) {
     const response = NextResponse.redirect(new URL('/login', request.url));
@@ -18,7 +19,7 @@ export function middleware(request: NextRequest) {
     return response;
   }
 
-  if (user && isPublicAuth) {
+  if (user && isPublicAuth && !isInvite) {
     return NextResponse.redirect(new URL('/', request.url));
   }
 

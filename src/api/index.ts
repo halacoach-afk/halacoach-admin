@@ -2,6 +2,7 @@ import {request, requestBlob, requestFormData} from './client';
 import {buildListQuery, DEFAULT_PER_PAGE} from '@/lib/pagination';
 import type {
   ActivityLogEntry,
+  AdminInvitePreview,
   AdminUser,
   AdminUserDetail,
   CatalogService,
@@ -11,6 +12,7 @@ import type {
   CreditsOverview,
   HealthResponse,
   InviteAdminInput,
+  InviteAdminResult,
   LeadDetail,
   LeadSummary,
   ListActivityLogsParams,
@@ -210,10 +212,34 @@ export function getAdmin(id: number | string) {
 }
 
 export function inviteAdmin(input: InviteAdminInput) {
-  return request<AdminUser>('/v1/admins', {
+  return request<InviteAdminResult>('/v1/admins', {
     method: 'POST',
     body: JSON.stringify(input),
   });
+}
+
+export function resendAdminInvite(id: number) {
+  return request<{ok: boolean; emailSent: boolean; admin: AdminUser}>(
+    `/v1/admins/${id}/resend-invite`,
+    {method: 'POST'},
+  );
+}
+
+export function previewAdminInvite(token: string) {
+  return request<AdminInvitePreview>(`/v1/auth/invite/${encodeURIComponent(token)}`);
+}
+
+export function acceptAdminInvite(
+  token: string,
+  input: {name: string; password: string; passwordConfirmation: string},
+) {
+  return request<SessionResponse & {ok: boolean; message: string}>(
+    `/v1/auth/invite/${encodeURIComponent(token)}`,
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    },
+  );
 }
 
 export function updateAdmin(id: number, input: UpdateAdminInput & {actorId: number}) {

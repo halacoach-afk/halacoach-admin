@@ -3,21 +3,22 @@
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect, useState} from 'react';
-import {Eye, EyeOff} from 'lucide-react';
 import {
+  deleteAdmin,
   inviteAdmin,
   isApiError,
   listAdmins,
+  resendAdminInvite,
   type AdminRole,
   type AdminUser,
   type SessionUser,
 } from '@/api';
-import type {AdminPermissionCatalogItem, AdminRoleRecord} from '@/api/types';
+import type {AdminAccountStatus, AdminPermissionCatalogItem, AdminRoleRecord} from '@/api/types';
 import {createAdminRole, listAdminRoles} from '@/lib/apis';
 import {roleLabel} from '@/lib/helpers';
-import {isPasswordPolicyValid} from '@/lib/password-policy';
 import {Badge} from '@/components/ui/Badge';
 import {Button} from '@/components/ui/Button';
+import {ConfirmDialog} from '@/components/ui/ConfirmDialog';
 import {DataTable} from '@/components/ui/DataTable';
 import {EmptyState} from '@/components/ui/EmptyState';
 import {ErrorState} from '@/components/ui/ErrorState';
@@ -45,6 +46,32 @@ function isLockedRole(role: AdminRoleRecord) {
   return Boolean(role.isLocked || role.slug === 'super');
 }
 
+function accountStatus(status: AdminAccountStatus | undefined, active: boolean) {
+  const value = status ?? (active ? 'active' : 'disabled');
+  if (value === 'invited') return {label: 'Invited', tone: 'sky' as const};
+  if (value === 'invite_expired') return {label: 'Invite expired', tone: 'warning' as const};
+  if (value === 'disabled') return {label: 'Disabled', tone: 'danger' as const};
+  return {label: 'Active', tone: 'primary' as const};
+}
+
+function displayName(admin: AdminUser) {
+  const name = admin.name.trim();
+  if (name) return name;
+  if (admin.status === 'invited' || admin.status === 'invite_expired') return 'Invited';
+  return '—';
+}
+
+function pendingInvite(admin: AdminUser) {
+  return admin.status === 'invited' || admin.status === 'invite_expired';
+}
+
+function inviteNoticeText(email: string, emailSent: boolean, resent: boolean) {
+  if (!emailSent) {
+    return `Invite saved for ${email}, but email is not configured on this server. The link was written to the API log.`;
+  }
+  return resent ? `Invite resent to ${email}.` : `Invite sent to ${email}.`;
+}
+
 function formatWhen(value: string | null) {
   if (!value) {
     return 'Never';
@@ -64,14 +91,14 @@ export function AdminsScreen({actor}: {actor: SessionUser}) {
   const [roleError, setRoleError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [creatingRole, setCreatingRole] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
+  const [inviteNotice, setInviteNotice] = useState<string | null>(null);
+  const [resendingId, setResendingId] = useState<number | null>(null);
+  const [pendingCancel, setPendingCancel] = useState<AdminUser | null>(null);
+  const [cancelling, setCancelling] = useState(false);
   const [newRoleName, setNewRoleName] = useState('');
   const [invite, setInvite] = useState({
-    name: '',
     email: '',
     role: '' as AdminRole | '',
-    password: '',
-    confirmPassword: '',
   });
 
   const load = async () => {
@@ -95,32 +122,54 @@ export function AdminsScreen({actor}: {actor: SessionUser}) {
 
   const onInvite = async () => {
     if (!invite.role) return;
-    if (invite.password !== invite.confirmPassword) {
-      setFormError('Passwords do not match.');
-      return;
-    }
     setCreating(true);
     setFormError(null);
+    setInviteNotice(null);
     try {
-      await inviteAdmin({
-        name: invite.name,
+      const result = await inviteAdmin({
         email: invite.email,
         role: invite.role,
-        password: invite.password,
       });
-      setInvite({
-        name: '',
-        email: '',
-        role: '',
-        password: '',
-        confirmPassword: '',
-      });
-      setShowPassword(false);
+      const email = invite.email.trim();
+      setInvite({email: '', role: ''});
+      setInviteNotice(inviteNoticeText(email, result.emailSent, result.resent));
       await load();
     } catch (err) {
-      setFormError(isApiError(err) ? err.message : 'Could not add user.');
+      setFormError(isApiError(err) ? err.message : 'Could not send invite.');
     } finally {
       setCreating(false);
+    }
+  };
+
+  const onResend = async (admin: AdminUser) => {
+    setResendingId(admin.id);
+    setFormError(null);
+    setInviteNotice(null);
+    try {
+      const result = await resendAdminInvite(admin.id);
+      setInviteNotice(inviteNoticeText(admin.email, result.emailSent, true));
+      await load();
+    } catch (err) {
+      setFormError(isApiError(err) ? err.message : 'Could not resend invite.');
+    } finally {
+      setResendingId(null);
+    }
+  };
+
+  const onCancelInvite = async () => {
+    if (!pendingCancel) return;
+    setCancelling(true);
+    setFormError(null);
+    try {
+      await deleteAdmin(pendingCancel.id);
+      setPendingCancel(null);
+      setInviteNotice(`Invite for ${pendingCancel.email} was cancelled.`);
+      await load();
+    } catch (err) {
+      setFormError(isApiError(err) ? err.message : 'Could not cancel invite.');
+      setPendingCancel(null);
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -147,12 +196,7 @@ export function AdminsScreen({actor}: {actor: SessionUser}) {
   };
 
   const canSubmitInvite =
-    invite.name.trim().length > 0 &&
-    invite.email.trim().length > 0 &&
-    isPasswordPolicyValid(invite.password) &&
-    isPasswordPolicyValid(invite.confirmPassword) &&
-    invite.password === invite.confirmPassword &&
-    Boolean(invite.role);
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invite.email.trim()) && Boolean(invite.role);
 
   if (loading && admins.length === 0 && roles.length === 0) {
     return <LoadingState label="Loading access management..." />;
@@ -179,6 +223,12 @@ export function AdminsScreen({actor}: {actor: SessionUser}) {
 
       {formError ? (
         <p className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-destructive">{formError}</p>
+      ) : null}
+
+      {inviteNotice ? (
+        <p className="mb-4 rounded-xl bg-primary-soft px-4 py-3 text-sm text-primary-deep">
+          {inviteNotice}
+        </p>
       ) : null}
 
       {roleError ? (
@@ -208,7 +258,7 @@ export function AdminsScreen({actor}: {actor: SessionUser}) {
             columns={['Name', 'Email', 'Role', 'Status', 'Last login', 'Actions']}>
             {admins.map(admin => (
               <tr key={admin.id} className="border-b border-border last:border-0">
-                <td className="px-4 py-3 font-medium text-foreground">{admin.name}</td>
+                <td className="px-4 py-3 font-medium text-foreground">{displayName(admin)}</td>
                 <td className="px-4 py-3 text-muted-foreground">{admin.email}</td>
                 <td className="px-4 py-3">
                   <Badge tone={admin.role === 'super' ? 'primary' : 'muted'}>
@@ -216,30 +266,42 @@ export function AdminsScreen({actor}: {actor: SessionUser}) {
                   </Badge>
                 </td>
                 <td className="px-4 py-3">
-                  <Badge tone={admin.active ? 'primary' : 'danger'}>
-                    {admin.active ? 'Active' : 'Disabled'}
+                  <Badge tone={accountStatus(admin.status, admin.active).tone}>
+                    {accountStatus(admin.status, admin.active).label}
                   </Badge>
                 </td>
                 <td className="px-4 py-3 text-muted-foreground">{formatWhen(admin.lastLogin)}</td>
                 <td className="px-4 py-3 text-end">
-                  <Link href={`/admins/${admin.id}`}>
-                    <Button variant="outline" size="sm">
-                      View
-                    </Button>
-                  </Link>
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Link href={`/admins/${admin.id}`}>
+                      <Button variant="outline" size="sm">
+                        View
+                      </Button>
+                    </Link>
+                    {canWrite && pendingInvite(admin) ? (
+                      <>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={resendingId === admin.id}
+                          onClick={() => void onResend(admin)}>
+                          {resendingId === admin.id ? 'Sending...' : 'Resend'}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setPendingCancel(admin)}>
+                          Cancel
+                        </Button>
+                      </>
+                    ) : null}
+                  </div>
                 </td>
               </tr>
             ))}
             {canWrite ? (
               <tr className="border-t-2 border-border bg-primary-soft/40">
-                <td className="px-4 py-2">
-                  <input
-                    className={tableInputClass}
-                    value={invite.name}
-                    onChange={e => setInvite(s => ({...s, name: e.target.value}))}
-                    placeholder="Name"
-                  />
-                </td>
+                <td className="px-4 py-2 text-sm text-muted-foreground">New invite</td>
                 <td className="px-4 py-2">
                   <input
                     className={tableInputClass}
@@ -247,12 +309,14 @@ export function AdminsScreen({actor}: {actor: SessionUser}) {
                     value={invite.email}
                     onChange={e => setInvite(s => ({...s, email: e.target.value}))}
                     placeholder="Email"
+                    aria-label="Invite email"
                   />
                 </td>
                 <td className="px-4 py-2">
                   <select
                     className={tableSelectClass}
                     value={invite.role}
+                    aria-label="Invite role"
                     onChange={e => setInvite(s => ({...s, role: e.target.value}))}>
                     <option value="">Role</option>
                     {roles.map(role => (
@@ -262,50 +326,14 @@ export function AdminsScreen({actor}: {actor: SessionUser}) {
                     ))}
                   </select>
                 </td>
-                <td className="px-4 py-2">
-                  <div className="relative">
-                    <input
-                      className={`${tableInputClass} pr-9`}
-                      type={showPassword ? 'text' : 'password'}
-                      minLength={8}
-                      value={invite.password}
-                      onChange={e => setInvite(s => ({...s, password: e.target.value}))}
-                      placeholder="8+ chars, A–z, 0–9, symbol"
-                    />
-                    <button
-                      type="button"
-                      className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                      onClick={() => setShowPassword(open => !open)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}>
-                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                    </button>
-                  </div>
-                </td>
-                <td className="px-4 py-2">
-                  <div className="relative">
-                    <input
-                      className={`${tableInputClass} pr-9`}
-                      type={showPassword ? 'text' : 'password'}
-                      minLength={8}
-                      value={invite.confirmPassword}
-                      onChange={e => setInvite(s => ({...s, confirmPassword: e.target.value}))}
-                      placeholder="Confirm password"
-                    />
-                    <button
-                      type="button"
-                      className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                      onClick={() => setShowPassword(open => !open)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}>
-                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                    </button>
-                  </div>
-                </td>
+                <td className="px-4 py-2" />
+                <td className="px-4 py-2" />
                 <td className="px-4 py-2 text-right">
                   <Button
                     size="sm"
                     disabled={creating || !canSubmitInvite}
                     onClick={() => void onInvite()}>
-                    {creating ? 'Adding...' : 'Add'}
+                    {creating ? 'Sending...' : 'Send invite'}
                   </Button>
                 </td>
               </tr>
@@ -370,6 +398,22 @@ export function AdminsScreen({actor}: {actor: SessionUser}) {
           </DataTable>
         )}
       </div>
+
+      <ConfirmDialog
+        open={pendingCancel !== null}
+        title="Cancel this invite?"
+        body={
+          pendingCancel
+            ? `${pendingCancel.email} will not be able to use the invite link.`
+            : ''
+        }
+        confirmLabel="Cancel invite"
+        destructive
+        onClose={() => {
+          if (!cancelling) setPendingCancel(null);
+        }}
+        onConfirm={() => void onCancelInvite()}
+      />
     </>
   );
 }
