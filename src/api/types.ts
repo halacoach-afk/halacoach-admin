@@ -566,6 +566,7 @@ export type ProfileCompletionPayload = {
 export type ProfessionalSummary = {
   id: string;
   name: string;
+  avatarUrl?: string | null;
   email: string;
   phone: string;
   emailVerified: boolean;
@@ -704,6 +705,7 @@ export type Client = {
 export type ClientSummary = {
   id: string;
   name: string;
+  avatarUrl?: string | null;
   email: string;
   phone: string;
   emailVerified: boolean;

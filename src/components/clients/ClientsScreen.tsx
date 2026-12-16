@@ -7,6 +7,7 @@ import {isApiError, listClients, type ClientSummary} from '@/api';
 import {Badge} from '@/components/ui/Badge';
 import {Button} from '@/components/ui/Button';
 import {DataTable, FilterBar} from '@/components/ui/DataTable';
+import {UserAvatar} from '@/components/ui/UserAvatar';
 import {EmptyState} from '@/components/ui/EmptyState';
 import {ErrorState} from '@/components/ui/ErrorState';
 import {LoadingState} from '@/components/ui/LoadingState';
@@ -204,7 +205,12 @@ export function ClientsScreen() {
                 <td className="px-4 py-3 font-medium tabular-nums text-foreground">
                   {row.id}
                 </td>
-                <td className="px-4 py-3 font-medium text-foreground">{row.name}</td>
+                <td className="px-4 py-3 font-medium text-foreground">
+                  <div className="flex items-center gap-2.5">
+                    <UserAvatar name={row.name} avatarUrl={row.avatarUrl} />
+                    <span>{row.name}</span>
+                  </div>
+                </td>
                 <td className="px-4 py-3">
                   {contactCell(
                     row.email,
