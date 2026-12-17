@@ -969,9 +969,30 @@ export function getAdminProfile() {
   return request<AdminProfileResponse>('/v1/me');
 }
 
-export function updateAdminProfile(body: {name: string; email: string}) {
-  return request<{user: SessionUser; notificationPrefs: AdminNotificationPrefs}>('/v1/me', {
+export function updateAdminProfile(body: {name?: string; email?: string}) {
+  return request<{
+    user: SessionUser;
+    notificationPrefs: AdminNotificationPrefs;
+    verificationRequired?: {email: string; resendAvailableAt: string};
+  }>('/v1/me', {
     method: 'PATCH',
+    body: JSON.stringify(body),
+  });
+}
+
+export function verifyAdminEmailChange(body: {email: string; code: string}) {
+  return request<{user: SessionUser; notificationPrefs: AdminNotificationPrefs}>(
+    '/v1/me/email/verify',
+    {
+      method: 'POST',
+      body: JSON.stringify(body),
+    },
+  );
+}
+
+export function resendAdminEmailChange(body: {email: string}) {
+  return request<{email: string; resendAvailableAt: string}>('/v1/me/email/resend', {
+    method: 'POST',
     body: JSON.stringify(body),
   });
 }

@@ -29,8 +29,10 @@ import {
   changeAdminPassword,
   getAdminProfile,
   isApiError,
+  resendAdminEmailChange,
   updateAdminNotificationPrefs,
   updateAdminProfile,
+  verifyAdminEmailChange,
   type AdminNotificationPrefs,
   type SessionUser,
 } from '@/api';
@@ -133,11 +135,13 @@ function SettingsSheet({
   open,
   title,
   onClose,
+  closeOnBackdrop = true,
   children,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
+  closeOnBackdrop?: boolean;
   children: ReactNode;
 }) {
   const titleId = useId();
@@ -165,12 +169,16 @@ function SettingsSheet({
 
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-4">
-      <button
-        type="button"
-        aria-label="Close"
-        className="absolute inset-0 bg-foreground/40"
-        onClick={onClose}
-      />
+      {closeOnBackdrop ? (
+        <button
+          type="button"
+          aria-label="Close"
+          className="absolute inset-0 bg-foreground/40"
+          onClick={onClose}
+        />
+      ) : (
+        <div className="absolute inset-0 bg-foreground/40" aria-hidden="true" />
+      )}
       <div
         role="dialog"
         aria-modal="true"
@@ -289,6 +297,15 @@ export function AdminProfileScreen({initialUser}: {initialUser: SessionUser}) {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordSaving, setPasswordSaving] = useState(false);
 
+  // Email change OTP verification sheet
+  const [verifyEmailOpen, setVerifyEmailOpen] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpResending, setOtpResending] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+
   // Logout confirm
   const [signOutOpen, setSignOutOpen] = useState(false);
 
@@ -317,6 +334,14 @@ export function AdminProfileScreen({initialUser}: {initialUser: SessionUser}) {
     }
   }, [notificationsOpen, prefs]);
 
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setResendCooldown(prev => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendCooldown]);
+
   const committedValue = (field: AboutField) =>
     field === 'name' ? user.name : user.email;
 
@@ -343,25 +368,86 @@ export function AdminProfileScreen({initialUser}: {initialUser: SessionUser}) {
       return;
     }
 
-    const nextName = field === 'name' ? trimmed : user.name;
-    const nextEmail = field === 'email' ? trimmed.toLowerCase() : user.email;
-
     setSavingField(true);
     setFieldError(undefined);
     try {
-      const res = await updateAdminProfile({name: nextName, email: nextEmail});
+      const payload = field === 'name' ? {name: trimmed} : {email: trimmed.toLowerCase()};
+      const res = await updateAdminProfile(payload);
       setUser(res.user);
       writeSessionCookie(res.user);
       router.refresh();
       setEditingField(null);
       setDraft('');
-      toast.success('Profile updated.');
+
+      if (res.verificationRequired?.email) {
+        setPendingEmail(res.verificationRequired.email);
+        setOtpCode('');
+        setOtpError(null);
+        const seconds = Math.max(
+          0,
+          Math.ceil(
+            (new Date(res.verificationRequired.resendAvailableAt).getTime() - Date.now()) / 1000,
+          ),
+        );
+        setResendCooldown(Number.isFinite(seconds) ? seconds : 60);
+        setVerifyEmailOpen(true);
+        toast.success(`Verification code sent to ${res.verificationRequired.email}.`);
+      } else {
+        toast.success('Profile updated.');
+      }
     } catch (err) {
       const message = isApiError(err) ? err.message : 'Could not update profile.';
       setFieldError(message);
       toast.error(message);
     } finally {
       setSavingField(false);
+    }
+  };
+
+  const closeVerifyEmailSheet = useCallback(() => {
+    setVerifyEmailOpen(false);
+    setOtpCode('');
+    setOtpError(null);
+  }, []);
+
+  const submitEmailOtp = async () => {
+    const code = otpCode.trim();
+    if (code.length < 6) {
+      setOtpError('Please enter the 6-digit verification code.');
+      return;
+    }
+    setOtpVerifying(true);
+    setOtpError(null);
+    try {
+      const res = await verifyAdminEmailChange({email: pendingEmail, code});
+      setUser(res.user);
+      writeSessionCookie(res.user);
+      router.refresh();
+      closeVerifyEmailSheet();
+      toast.success('Email updated.');
+    } catch (err) {
+      setOtpError(isApiError(err) ? err.message : 'Could not verify code.');
+    } finally {
+      setOtpVerifying(false);
+    }
+  };
+
+  const resendEmailOtp = async () => {
+    if (!pendingEmail || resendCooldown > 0 || otpResending) return;
+    setOtpResending(true);
+    setOtpError(null);
+    try {
+      const res = await resendAdminEmailChange({email: pendingEmail});
+      const seconds = Math.max(
+        0,
+        Math.ceil((new Date(res.resendAvailableAt).getTime() - Date.now()) / 1000),
+      );
+      setResendCooldown(Number.isFinite(seconds) ? seconds : 60);
+      toast.success(`Verification code resent to ${pendingEmail}.`);
+    } catch (err) {
+      setOtpError(isApiError(err) ? err.message : 'Could not resend code.');
+    } finally {
+      setOtpResending(false);
     }
   };
 
@@ -792,6 +878,76 @@ export function AdminProfileScreen({initialUser}: {initialUser: SessionUser}) {
             onClick={() => void savePassword()}>
             {passwordSaving ? 'Saving…' : 'Save changes'}
           </Button>
+        </div>
+      </SettingsSheet>
+
+      {/* Email OTP verification sheet — matches ContactVerifySheet */}
+      <SettingsSheet
+        open={verifyEmailOpen}
+        title="Verify your contact details"
+        closeOnBackdrop={false}
+        onClose={closeVerifyEmailSheet}>
+        <div className="p-4">
+          <div className="grid gap-3 rounded-xl border border-border bg-card p-3.5">
+            <p className="truncate text-xs text-muted-foreground" title={pendingEmail}>
+              Please enter the code sent to {pendingEmail}
+            </p>
+            <div className="grid gap-1.5">
+              <label
+                htmlFor="admin-email-otp"
+                className="text-sm font-semibold text-foreground">
+                Please enter code
+              </label>
+              <input
+                id="admin-email-otp"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                placeholder="******"
+                value={otpCode}
+                onChange={event => {
+                  setOtpCode(event.target.value.replace(/\D/g, '').slice(0, 6));
+                  setOtpError(null);
+                }}
+                onKeyDown={event => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    void submitEmailOtp();
+                  }
+                }}
+                className={cn(SHEET_INPUT_CLASS, 'text-center font-mono text-lg tracking-[0.35em]')}
+              />
+            </div>
+            {otpError ? (
+              <p role="alert" className="text-sm font-medium text-destructive">
+                {otpError}
+              </p>
+            ) : null}
+            <Button
+              type="button"
+              className="w-full"
+              disabled={otpVerifying || otpCode.trim().length < 6}
+              onClick={() => void submitEmailOtp()}>
+              {otpVerifying ? 'Verifying…' : 'Verify'}
+            </Button>
+            {resendCooldown > 0 ? (
+              <p className="text-center text-sm text-muted-foreground">
+                Resend code in {resendCooldown}s
+              </p>
+            ) : (
+              <p className="text-center text-sm text-muted-foreground">
+                Didn&apos;t receive the code?{' '}
+                <button
+                  type="button"
+                  disabled={otpResending}
+                  onClick={() => void resendEmailOtp()}
+                  className="font-semibold text-primary underline-offset-2 hover:underline disabled:opacity-50">
+                  {otpResending ? 'Resending…' : 'Resend code'}
+                </button>
+              </p>
+            )}
+          </div>
         </div>
       </SettingsSheet>
 
