@@ -149,7 +149,7 @@ export function NotificationBell() {
   };
 
   return (
-    <div ref={rootRef} className="relative ms-auto">
+    <div ref={rootRef} className="relative">
       <button
         type="button"
         className="relative inline-flex size-10 items-center justify-center rounded-xl text-foreground hover:bg-muted"
