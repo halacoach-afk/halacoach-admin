@@ -53,7 +53,7 @@ export function AdminChrome({actor, children}: {actor: SessionUser; children: Re
             </button>
             <Link href="/" className="inline-flex min-w-0 items-center" aria-label="HalaCoach admin home">
               <img
-                src="/icon.png"
+                src="/favicon.png"
                 alt="HalaCoach"
                 width={32}
                 height={32}
