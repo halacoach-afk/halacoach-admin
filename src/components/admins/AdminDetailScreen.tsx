@@ -45,7 +45,6 @@ export function AdminDetailScreen({actor, id}: {actor: SessionUser; id: string})
   const [deleting, setDeleting] = useState(false);
   const [resending, setResending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [name, setName] = useState('');
   const [role, setRole] = useState('');
 
   const load = async () => {
@@ -55,7 +54,6 @@ export function AdminDetailScreen({actor, id}: {actor: SessionUser; id: string})
       const [detail, rolePayload] = await Promise.all([getAdmin(id), listAdminRoles()]);
       setAdmin(detail);
       setRoles(rolePayload.roles);
-      setName(detail.name);
       setRole(detail.role);
       setEditing(false);
     } catch (err) {
@@ -72,7 +70,6 @@ export function AdminDetailScreen({actor, id}: {actor: SessionUser; id: string})
 
   const cancelEdit = () => {
     if (!admin) return;
-    setName(admin.name);
     setRole(admin.role);
     setEditing(false);
     setSaveError(null);
@@ -84,12 +81,10 @@ export function AdminDetailScreen({actor, id}: {actor: SessionUser; id: string})
     setSaveError(null);
     try {
       const updated = await updateAdmin(admin.id, {
-        name: name.trim(),
         role,
         actorId: actor.id,
       });
       setAdmin(updated);
-      setName(updated.name);
       setRole(updated.role);
       setEditing(false);
     } catch (err) {
@@ -228,18 +223,9 @@ export function AdminDetailScreen({actor, id}: {actor: SessionUser; id: string})
               editing && 'bg-primary-soft/30',
             )}>
             <td className="px-4 py-2">
-              {editing ? (
-                <input
-                  className={tableInputClass}
-                  value={name}
-                  onChange={e => setName(e.target.value)}
-                  autoFocus
-                />
-              ) : (
-                <span className="font-medium text-foreground">
-                  {admin.name.trim() || (invitePending ? 'Invited' : '—')}
-                </span>
-              )}
+              <span className="font-medium text-foreground">
+                {admin.name.trim() || (invitePending ? 'Invited' : '—')}
+              </span>
             </td>
             <td className="px-4 py-2 text-sm text-muted-foreground">{admin.email}</td>
             <td className="px-4 py-2">
@@ -272,7 +258,7 @@ export function AdminDetailScreen({actor, id}: {actor: SessionUser; id: string})
                       </Button>
                       <Button
                         size="sm"
-                        disabled={saving || !name.trim() || !role}
+                        disabled={saving || !role}
                         onClick={() => void saveProfile()}>
                         {saving ? 'Saving...' : 'Save'}
                       </Button>

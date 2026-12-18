@@ -3,6 +3,8 @@ import {buildListQuery, DEFAULT_PER_PAGE} from '@/lib/pagination';
 import type {
   ActivityLogEntry,
   AdminInvitePreview,
+  AdminNotificationPrefs,
+  AdminProfileResponse,
   AdminUser,
   AdminUserDetail,
   CatalogService,
@@ -23,6 +25,7 @@ import type {
   ProfessionalTxn,
   RejectVerificationInput,
   SessionResponse,
+  SessionUser,
   UpdateAdminInput,
   UpdateClientInput,
   UpdateLeadInput,
@@ -48,6 +51,8 @@ import type {
 } from './types';
 
 export type {
+  AdminNotificationPrefs,
+  AdminProfileResponse,
   ActivityLogEntry,
   ActivityLogEntityRef,
   AdminPermission,
@@ -958,4 +963,54 @@ export function listLeadActivityLogs(
   return request<Paginated<ActivityLogEntry>>(
     `/v1/leads/${id}/activity-logs${buildListQuery(params)}`,
   );
+}
+
+export function getAdminProfile() {
+  return request<AdminProfileResponse>('/v1/me');
+}
+
+export function updateAdminProfile(body: {name?: string; email?: string}) {
+  return request<{
+    user: SessionUser;
+    notificationPrefs: AdminNotificationPrefs;
+    verificationRequired?: {email: string; resendAvailableAt: string};
+  }>('/v1/me', {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
+}
+
+export function verifyAdminEmailChange(body: {email: string; code: string}) {
+  return request<{user: SessionUser; notificationPrefs: AdminNotificationPrefs}>(
+    '/v1/me/email/verify',
+    {
+      method: 'POST',
+      body: JSON.stringify(body),
+    },
+  );
+}
+
+export function resendAdminEmailChange(body: {email: string}) {
+  return request<{email: string; resendAvailableAt: string}>('/v1/me/email/resend', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export function changeAdminPassword(body: {
+  currentPassword: string;
+  password: string;
+  passwordConfirmation: string;
+}) {
+  return request<{ok: boolean; message: string}>('/v1/me/password', {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
+}
+
+export function updateAdminNotificationPrefs(body: Partial<AdminNotificationPrefs>) {
+  return request<{notificationPrefs: AdminNotificationPrefs}>('/v1/me/notifications', {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
 }

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import {useCallback, useEffect, useId, useRef, useState} from 'react';
 import {Bell} from 'lucide-react';
+import {io, type Socket} from 'socket.io-client';
 import {
   isApiError,
   listAdminNotifications,
@@ -10,6 +11,8 @@ import {
   type AdminNotification,
 } from '@/api';
 import {cn} from '@/lib/cn';
+import {config} from '@/lib/config';
+import {getApiToken} from '@/lib/session';
 
 const POLL_MS = 60_000;
 
@@ -90,6 +93,39 @@ export function NotificationBell() {
   }, [load]);
 
   useEffect(() => {
+    const token = getApiToken();
+    if (!token) return;
+    const apiOrigin = config.apiBaseUrl.replace(/\/api(?:\/admin)?\/?$/, '');
+    const socket: Socket = io(`${apiOrigin}/admin`, {
+      auth: {token},
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+    });
+
+    socket.on(
+      'admin.notification.created',
+      (payload?: {notification?: AdminNotification}) => {
+        const incoming = payload?.notification;
+        if (!incoming || typeof incoming.id !== 'number') return;
+        const known = knownIdsRef.current ?? new Set<number>();
+        if (known.has(incoming.id)) return;
+        known.add(incoming.id);
+        knownIdsRef.current = known;
+
+        setItems(prev => [incoming, ...prev.filter(row => row.id !== incoming.id)]);
+        if (!incoming.read) {
+          setUnreadCount(prev => prev + 1);
+          showBrowserPush(incoming);
+        }
+      },
+    );
+
+    return () => {
+      socket.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
@@ -149,7 +185,7 @@ export function NotificationBell() {
   };
 
   return (
-    <div ref={rootRef} className="relative ms-auto">
+    <div ref={rootRef} className="relative">
       <button
         type="button"
         className="relative inline-flex size-10 items-center justify-center rounded-xl text-foreground hover:bg-muted"

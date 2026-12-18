@@ -8,6 +8,7 @@ import type {SessionUser} from '@/api';
 import {ConfirmProvider} from '@/components/ui/confirm';
 import {ToastProvider} from '@/components/ui/toast';
 import {cn} from '@/lib/cn';
+import {UserAvatar} from '@/components/ui/UserAvatar';
 import {NotificationBell} from './NotificationBell';
 import {Sidebar} from './Sidebar';
 
@@ -50,16 +51,35 @@ export function AdminChrome({actor, children}: {actor: SessionUser; children: Re
               onClick={() => setMenuOpen(open => !open)}>
               {menuOpen ? <X size={20} strokeWidth={1.8} /> : <Menu size={20} strokeWidth={1.8} />}
             </button>
-            <Link href="/" className="inline-flex min-w-0" aria-label="HalaCoach admin home">
+            <Link href="/" className="inline-flex min-w-0 items-center" aria-label="HalaCoach admin home">
+              <img
+                src="/favicon.png"
+                alt="HalaCoach"
+                width={32}
+                height={32}
+                className="size-8 shrink-0 sm:hidden"
+              />
               <img
                 src="/logo.png"
                 alt="HalaCoach"
                 width={158}
                 height={36}
-                className="h-8 w-auto max-w-[11rem] lg:h-9 lg:max-w-none"
+                className="hidden h-8 w-auto max-w-[11rem] sm:block lg:h-9 lg:max-w-none"
               />
             </Link>
-            <NotificationBell />
+            <div className="ms-auto flex items-center gap-1.5">
+              <NotificationBell />
+              <Link
+                href="/profile"
+                aria-label={`Profile — ${actor.name}`}
+                title={`${actor.name} — Profile`}
+                className={cn(
+                  'inline-flex size-10 items-center justify-center rounded-xl transition hover:bg-muted',
+                  pathname === '/profile' && 'bg-primary-soft ring-2 ring-primary/30',
+                )}>
+                <UserAvatar name={actor.name} className="size-8 rounded-full" />
+              </Link>
+            </div>
           </header>
 
           <div className="flex min-h-0 min-w-0 flex-1">
