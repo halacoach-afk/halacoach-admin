@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import {useCallback, useEffect, useId, useRef, useState} from 'react';
 import {Bell} from 'lucide-react';
+import {io, type Socket} from 'socket.io-client';
 import {
   isApiError,
   listAdminNotifications,
@@ -10,6 +11,8 @@ import {
   type AdminNotification,
 } from '@/api';
 import {cn} from '@/lib/cn';
+import {config} from '@/lib/config';
+import {getApiToken} from '@/lib/session';
 
 const POLL_MS = 60_000;
 
@@ -88,6 +91,39 @@ export function NotificationBell() {
     const timer = window.setInterval(() => void load({silent: true}), POLL_MS);
     return () => window.clearInterval(timer);
   }, [load]);
+
+  useEffect(() => {
+    const token = getApiToken();
+    if (!token) return;
+    const apiOrigin = config.apiBaseUrl.replace(/\/api(?:\/admin)?\/?$/, '');
+    const socket: Socket = io(`${apiOrigin}/admin`, {
+      auth: {token},
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+    });
+
+    socket.on(
+      'admin.notification.created',
+      (payload?: {notification?: AdminNotification}) => {
+        const incoming = payload?.notification;
+        if (!incoming || typeof incoming.id !== 'number') return;
+        const known = knownIdsRef.current ?? new Set<number>();
+        if (known.has(incoming.id)) return;
+        known.add(incoming.id);
+        knownIdsRef.current = known;
+
+        setItems(prev => [incoming, ...prev.filter(row => row.id !== incoming.id)]);
+        if (!incoming.read) {
+          setUnreadCount(prev => prev + 1);
+          showBrowserPush(incoming);
+        }
+      },
+    );
+
+    return () => {
+      socket.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
