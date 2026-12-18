@@ -56,6 +56,19 @@ export type SessionUser = {
   permissions?: AdminPermission[];
 };
 
+export type AdminNotificationPrefs = {
+  inApp: boolean;
+  email: boolean;
+  push: boolean;
+};
+
+export type AdminProfileResponse = {
+  user: SessionUser;
+  notificationPrefs: AdminNotificationPrefs;
+  lastLogin: string | null;
+  createdAt: string | null;
+};
+
 export type AdminRoleRecord = {
   id: number;
   slug: string;
@@ -566,6 +579,7 @@ export type ProfileCompletionPayload = {
 export type ProfessionalSummary = {
   id: string;
   name: string;
+  avatarUrl?: string | null;
   email: string;
   phone: string;
   emailVerified: boolean;
@@ -704,6 +718,7 @@ export type Client = {
 export type ClientSummary = {
   id: string;
   name: string;
+  avatarUrl?: string | null;
   email: string;
   phone: string;
   emailVerified: boolean;

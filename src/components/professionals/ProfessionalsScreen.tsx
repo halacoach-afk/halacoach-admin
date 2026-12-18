@@ -19,6 +19,7 @@ import {
 import {Badge} from '@/components/ui/Badge';
 import {Button} from '@/components/ui/Button';
 import {FoundingCrown} from '@/components/ui/FoundingCrown';
+import {UserAvatar} from '@/components/ui/UserAvatar';
 import {ConfirmDialog} from '@/components/ui/ConfirmDialog';
 import {DataTable, FilterBar} from '@/components/ui/DataTable';
 import {EmptyState} from '@/components/ui/EmptyState';
@@ -1048,9 +1049,12 @@ export function ProfessionalsScreen({actor}: {actor: SessionUser}) {
                   {row.id}
                 </td>
                 <td className="px-4 py-3 font-medium text-foreground">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span>{row.name}</span>
-                    {row.isFoundingProfessional ? <FoundingCrown /> : null}
+                  <div className="flex items-center gap-2.5">
+                    <UserAvatar name={row.name} avatarUrl={row.avatarUrl} />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span>{row.name}</span>
+                      {row.isFoundingProfessional ? <FoundingCrown /> : null}
+                    </div>
                   </div>
                 </td>
                 <td className="px-4 py-3">
