@@ -836,7 +836,7 @@ export function updateNotificationPolicySettings(input: NotificationPolicyPatch)
   });
 }
 
-export type SmsProviderId = 'brevo' | 'messagecentral';
+export type SmsProviderId = 'brevo' | 'messagecentral' | 'twilio';
 
 export type SmsProviderSettings = {
   provider: SmsProviderId;
