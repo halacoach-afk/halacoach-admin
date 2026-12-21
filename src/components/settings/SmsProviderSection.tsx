@@ -19,6 +19,7 @@ const actionButtonClass = 'w-[4.75rem] shrink-0 justify-center';
 const PROVIDER_LABELS: Record<SmsProviderId, string> = {
   brevo: 'Brevo',
   messagecentral: 'MessageCentral',
+  twilio: 'Twilio',
 };
 
 export function SmsProviderSection({

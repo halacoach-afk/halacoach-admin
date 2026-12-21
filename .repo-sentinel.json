@@ -1,0 +1,8 @@
+{
+  "quality": {
+    "preCommit": [
+      "npm run lint"
+    ],
+    "prePush": []
+  }
+}

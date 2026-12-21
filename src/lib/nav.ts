@@ -1,5 +1,6 @@
 import type {LucideIcon} from 'lucide-react';
 import {
+  AlertTriangle,
   BadgeCheck,
   ClipboardList,
   Coins,
@@ -129,6 +130,13 @@ export const navItems: NavItem[] = [
     description: 'Invite operators and assign roles with permissions.',
     icon: UserCog,
     permission: 'admins:read',
+  },
+  {
+    href: '/error-logs',
+    label: 'Error Logs',
+    description: 'Internal API, SMS, email, and provider errors hidden from end users.',
+    icon: AlertTriangle,
+    permission: 'activity:read',
   },
   {
     href: '/settings',

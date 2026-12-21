@@ -836,7 +836,7 @@ export function updateNotificationPolicySettings(input: NotificationPolicyPatch)
   });
 }
 
-export type SmsProviderId = 'brevo' | 'messagecentral';
+export type SmsProviderId = 'brevo' | 'messagecentral' | 'twilio';
 
 export type SmsProviderSettings = {
   provider: SmsProviderId;
@@ -1012,5 +1012,42 @@ export function updateAdminNotificationPrefs(body: Partial<AdminNotificationPref
   return request<{notificationPrefs: AdminNotificationPrefs}>('/v1/me/notifications', {
     method: 'PATCH',
     body: JSON.stringify(body),
+  });
+}
+
+export type ErrorLogEntry = {
+  id: number;
+  level: 'error' | 'warn';
+  source: string;
+  statusCode: number | null;
+  method: string | null;
+  path: string | null;
+  userType: string | null;
+  userId: number | null;
+  message: string;
+  stack?: string | null;
+  context?: Record<string, unknown>;
+  resolvedAt: string | null;
+  resolvedByAdminId: number | null;
+  createdAt: string | null;
+};
+
+export type ListErrorLogsParams = {
+  page?: number;
+  perPage?: number;
+  source?: string;
+  level?: string;
+  state?: 'unresolved' | 'resolved' | 'all';
+  q?: string;
+};
+
+export function listErrorLogs(params: ListErrorLogsParams = {}) {
+  return request<Paginated<ErrorLogEntry>>(`/v1/error-logs${buildListQuery(params)}`);
+}
+
+export function resolveErrorLog(id: number, resolved: boolean) {
+  return request<ErrorLogEntry>(`/v1/error-logs/${id}/resolve`, {
+    method: 'PATCH',
+    body: JSON.stringify({resolved}),
   });
 }
