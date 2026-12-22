@@ -8,9 +8,14 @@ export type AdminPermission =
   | 'clients:write'
   | 'leads:read'
   | 'leads:write'
+  | 'online_plans:read'
+  | 'billing:read'
+  | 'founding_members:read'
   | 'credits:read'
   | 'credits:write'
   | 'credits:adjust'
+  | 'lead_pricing:read'
+  | 'lead_pricing:write'
   | 'services:read'
   | 'services:write'
   | 'cms:read'
@@ -22,7 +27,9 @@ export type AdminPermission =
   | 'messages:read'
   | 'admins:read'
   | 'admins:write'
-  | 'activity:read';
+  | 'activity:read'
+  | 'error_logs:read'
+  | 'error_logs:write';
 
 export type AdminRole = string;
 

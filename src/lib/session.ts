@@ -1,8 +1,15 @@
 import type {SessionUser} from '@/api/types';
 import {config} from './config';
+import {expandLegacyPermissions} from './permissions';
+
+/** Bump when permission keys are split, so older cookies are upgraded on read. */
+const PERMISSIONS_VERSION = 2;
+
+type StoredSession = SessionUser & {permissionsVersion?: number};
 
 export function encodeSession(user: SessionUser) {
-  return encodeURIComponent(JSON.stringify(user));
+  const stored: StoredSession = {...user, permissionsVersion: PERMISSIONS_VERSION};
+  return encodeURIComponent(JSON.stringify(stored));
 }
 
 export function decodeSession(value: string | undefined | null): SessionUser | null {
@@ -10,13 +17,19 @@ export function decodeSession(value: string | undefined | null): SessionUser | n
     return null;
   }
   try {
-    const parsed = JSON.parse(decodeURIComponent(value)) as SessionUser;
-    if (!parsed?.id || !parsed.email || !parsed.role) {
+    const {permissionsVersion, ...parsed} = JSON.parse(
+      decodeURIComponent(value),
+    ) as StoredSession;
+    if (!parsed.id || !parsed.email || !parsed.role) {
       return null;
     }
+    const permissions = Array.isArray(parsed.permissions) ? parsed.permissions : undefined;
     return {
       ...parsed,
-      permissions: Array.isArray(parsed.permissions) ? parsed.permissions : undefined,
+      permissions:
+        permissions && permissionsVersion !== PERMISSIONS_VERSION
+          ? expandLegacyPermissions(permissions)
+          : permissions,
     };
   } catch {
     return null;

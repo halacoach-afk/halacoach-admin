@@ -1,3 +1,5 @@
+import {navItems} from '@/lib/nav';
+
 export function roleLabel(role: string) {
   switch (role) {
     case 'super':
@@ -11,21 +13,10 @@ export function roleLabel(role: string) {
   }
 }
 
-/** Display names for permission modules (match nav labels). */
-const MODULE_LABELS: Record<string, string> = {
-  dashboard: 'Dashboard',
-  verification: 'Verification',
-  professionals: 'Professionals',
-  clients: 'Clients',
-  leads: 'Leads',
-  credits: 'Credits',
-  services: 'Services',
-  cms: 'CMS',
-  support: 'Support',
-  settings: 'Settings',
-  messages: 'Messages',
-  admins: 'Access Management',
-};
+/** Permission module names, taken from the sidebar so both always match. */
+const MODULE_LABELS: Record<string, string> = Object.fromEntries(
+  navItems.map(item => [item.permission.split(':')[0], item.label]),
+);
 
 export function moduleLabel(module: string) {
   return MODULE_LABELS[module] ?? module.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
