@@ -180,6 +180,8 @@ const STATUS_OPTIONS = [
   {value: 'completed', label: 'Completed'},
   {value: 'cancelled', label: 'Cancelled'},
   {value: 'deleted', label: 'Deleted'},
+  // Open leads whose match waves ended with no coach unlock.
+  {value: 'needs_attention', label: 'Needs attention'},
 ];
 
 const STATUS_FILTER_OPTIONS = [
@@ -386,7 +388,10 @@ function Cell({
   );
 }
 
-export function LeadsScreen() {
+export function LeadsScreen({initialStatus}: {initialStatus?: string}) {
+  const initialFilters = STATUS_OPTIONS.some(o => o.value === initialStatus)
+    ? {...EMPTY_COLUMN_FILTERS, statuses: [initialStatus as string]}
+    : DEFAULT_COLUMN_FILTERS;
   const [rows, setRows] = useState<LeadSummary[]>([]);
   const [meta, setMeta] = useState<PaginationMeta>(emptyPaginationMeta());
   const [counts, setCounts] = useState<Record<string, number>>({
@@ -402,9 +407,9 @@ export function LeadsScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [appliedFilters, setAppliedFilters] =
-    useState<ColumnFilters>(DEFAULT_COLUMN_FILTERS);
+    useState<ColumnFilters>(initialFilters);
   const [draftFilters, setDraftFilters] =
-    useState<ColumnFilters>(DEFAULT_COLUMN_FILTERS);
+    useState<ColumnFilters>(initialFilters);
   const [openFilter, setOpenFilter] = useState<FilterColumnKey | null>(null);
   const [sortBy, setSortBy] = useState<LeadSortBy>(DEFAULT_SORT_BY);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>(DEFAULT_SORT_DIR);
