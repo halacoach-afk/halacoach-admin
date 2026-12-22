@@ -180,6 +180,8 @@ const STATUS_OPTIONS = [
   {value: 'completed', label: 'Completed'},
   {value: 'cancelled', label: 'Cancelled'},
   {value: 'deleted', label: 'Deleted'},
+  // Open leads whose match waves ended with no coach unlock.
+  {value: 'needs_attention', label: 'Needs attention'},
 ];
 
 const STATUS_FILTER_OPTIONS = [
@@ -386,7 +388,10 @@ function Cell({
   );
 }
 
-export function LeadsScreen() {
+export function LeadsScreen({initialStatus}: {initialStatus?: string}) {
+  const initialFilters = STATUS_OPTIONS.some(o => o.value === initialStatus)
+    ? {...EMPTY_COLUMN_FILTERS, statuses: [initialStatus as string]}
+    : DEFAULT_COLUMN_FILTERS;
   const [rows, setRows] = useState<LeadSummary[]>([]);
   const [meta, setMeta] = useState<PaginationMeta>(emptyPaginationMeta());
   const [counts, setCounts] = useState<Record<string, number>>({
@@ -402,9 +407,9 @@ export function LeadsScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [appliedFilters, setAppliedFilters] =
-    useState<ColumnFilters>(DEFAULT_COLUMN_FILTERS);
+    useState<ColumnFilters>(initialFilters);
   const [draftFilters, setDraftFilters] =
-    useState<ColumnFilters>(DEFAULT_COLUMN_FILTERS);
+    useState<ColumnFilters>(initialFilters);
   const [openFilter, setOpenFilter] = useState<FilterColumnKey | null>(null);
   const [sortBy, setSortBy] = useState<LeadSortBy>(DEFAULT_SORT_BY);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>(DEFAULT_SORT_DIR);
@@ -727,6 +732,7 @@ export function LeadsScreen() {
         />
       </>,
     ),
+    'Notified',
     header(
       'statuses',
       'Status',
@@ -782,25 +788,27 @@ export function LeadsScreen() {
       />
 
       <FilterBar>
-        <label className="flex w-full min-w-0 items-center gap-2 text-sm text-muted-foreground sm:w-auto">
-          <span className="whitespace-nowrap font-medium">Status</span>
-          <select
-            aria-label="Filter by lead status"
-            className="h-9 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm font-medium text-foreground outline-none focus:border-primary sm:w-auto sm:min-w-[12rem]"
-            value={statusBarValue}
-            onChange={e => setStatusBar(e.target.value)}>
-            {STATUS_FILTER_OPTIONS.map(option => (
-              <option key={option.value} value={option.value}>
-                {option.label} ({counts[option.value] ?? 0})
-              </option>
-            ))}
-            {statusBarValue === '__multiple__' ? (
-              <option value="__multiple__">
-                Multiple ({appliedFilters.statuses.length})
-              </option>
-            ) : null}
-          </select>
-        </label>
+        <div className="flex w-full min-w-0 flex-nowrap items-center gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+          {STATUS_FILTER_OPTIONS.map(option => (
+            <Button
+              key={option.value}
+              variant={statusBarValue === option.value ? 'primary' : 'outline'}
+              size="sm"
+              className="shrink-0 whitespace-nowrap"
+              onClick={() => setStatusBar(option.value)}>
+              {option.label} ({counts[option.value] ?? 0})
+            </Button>
+          ))}
+          {statusBarValue === '__multiple__' ? (
+            <Button
+              variant="primary"
+              size="sm"
+              className="shrink-0 whitespace-nowrap"
+              onClick={() => setStatusBar('all')}>
+              Multiple ({appliedFilters.statuses.length})
+            </Button>
+          ) : null}
+        </div>
       </FilterBar>
 
       {filterChips.length > 0 ? (
@@ -925,6 +933,11 @@ export function LeadsScreen() {
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 align-top text-end text-sm tabular-nums text-foreground">
                   {row.unlockCount ?? 0}
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 align-top text-sm tabular-nums text-muted-foreground">
+                  {row.notifiedBatch && row.notifiedWave
+                    ? `Batch ${row.notifiedBatch} / Wave ${row.notifiedWave}`
+                    : '-'}
                 </td>
                 <td className="px-4 py-3 align-top">
                   <Badge tone={leadStatusTone(status)}>{leadStatusLabel(status)}</Badge>
