@@ -783,25 +783,27 @@ export function LeadsScreen() {
       />
 
       <FilterBar>
-        <label className="flex w-full min-w-0 items-center gap-2 text-sm text-muted-foreground sm:w-auto">
-          <span className="whitespace-nowrap font-medium">Status</span>
-          <select
-            aria-label="Filter by lead status"
-            className="h-9 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm font-medium text-foreground outline-none focus:border-primary sm:w-auto sm:min-w-[12rem]"
-            value={statusBarValue}
-            onChange={e => setStatusBar(e.target.value)}>
-            {STATUS_FILTER_OPTIONS.map(option => (
-              <option key={option.value} value={option.value}>
-                {option.label} ({counts[option.value] ?? 0})
-              </option>
-            ))}
-            {statusBarValue === '__multiple__' ? (
-              <option value="__multiple__">
-                Multiple ({appliedFilters.statuses.length})
-              </option>
-            ) : null}
-          </select>
-        </label>
+        <div className="flex w-full min-w-0 flex-nowrap items-center gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+          {STATUS_FILTER_OPTIONS.map(option => (
+            <Button
+              key={option.value}
+              variant={statusBarValue === option.value ? 'primary' : 'outline'}
+              size="sm"
+              className="shrink-0 whitespace-nowrap"
+              onClick={() => setStatusBar(option.value)}>
+              {option.label} ({counts[option.value] ?? 0})
+            </Button>
+          ))}
+          {statusBarValue === '__multiple__' ? (
+            <Button
+              variant="primary"
+              size="sm"
+              className="shrink-0 whitespace-nowrap"
+              onClick={() => setStatusBar('all')}>
+              Multiple ({appliedFilters.statuses.length})
+            </Button>
+          ) : null}
+        </div>
       </FilterBar>
 
       {filterChips.length > 0 ? (
