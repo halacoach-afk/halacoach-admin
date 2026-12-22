@@ -727,6 +727,7 @@ export function LeadsScreen() {
         />
       </>,
     ),
+    'Notified',
     header(
       'statuses',
       'Status',
@@ -925,6 +926,11 @@ export function LeadsScreen() {
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 align-top text-end text-sm tabular-nums text-foreground">
                   {row.unlockCount ?? 0}
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 align-top text-sm tabular-nums text-muted-foreground">
+                  {row.notifiedBatch && row.notifiedWave
+                    ? `Batch ${row.notifiedBatch} / Wave ${row.notifiedWave}`
+                    : '-'}
                 </td>
                 <td className="px-4 py-3 align-top">
                   <Badge tone={leadStatusTone(status)}>{leadStatusLabel(status)}</Badge>

@@ -865,6 +865,8 @@ export type LeadSummary = {
   leadStatus?: LeadLifecycleStatus;
   unlockCount: number;
   unlockCreditsTotal?: number;
+  notifiedBatch?: number | null;
+  notifiedWave?: number | null;
   assignedCoachId?: string | null;
   assignedCoachName?: string | null;
   /** website | android | ios */
