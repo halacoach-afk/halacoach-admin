@@ -29,6 +29,10 @@ export type NavItem = {
   badgeKey?: 'pendingVerifications' | 'openSupportTickets';
 };
 
+/**
+ * Single source for module names: the permissions matrix label and the page guard
+ * are both derived from here. Every item needs its own `<module>:read` permission.
+ */
 export const navItems: NavItem[] = [
   {
     href: '/',
@@ -71,14 +75,14 @@ export const navItems: NavItem[] = [
     label: 'Online plans',
     description: 'Coach-built training plans from the mobile Clients tab.',
     icon: ClipboardList,
-    permission: 'clients:read',
+    permission: 'online_plans:read',
   },
   {
     href: '/billing',
     label: 'Billing & Invoices',
     description: 'Membership subscriptions and credit ledger activity.',
     icon: Receipt,
-    permission: 'credits:read',
+    permission: 'billing:read',
   },
   {
     href: '/founding-members',
@@ -86,7 +90,7 @@ export const navItems: NavItem[] = [
     description:
       'Coaches with founding badge from membership or Trial Pack, including canceled.',
     icon: Crown,
-    permission: 'credits:read',
+    permission: 'founding_members:read',
   },
   {
     href: '/credits',
@@ -100,7 +104,7 @@ export const navItems: NavItem[] = [
     label: 'Lead Pricings',
     description: 'Unlock cost modes: percentage-based or criteria-based pricing.',
     icon: Tag,
-    permission: 'credits:read',
+    permission: 'lead_pricing:read',
   },
   {
     href: '/services',
@@ -136,7 +140,7 @@ export const navItems: NavItem[] = [
     label: 'Error Logs',
     description: 'Internal API, SMS, email, and provider errors hidden from end users.',
     icon: AlertTriangle,
-    permission: 'activity:read',
+    permission: 'error_logs:read',
   },
   {
     href: '/settings',

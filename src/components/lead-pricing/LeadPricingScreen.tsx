@@ -130,7 +130,7 @@ function validateLimits(limits: CreditLimitsDraft): string | null {
 }
 
 export function LeadPricingScreen({actor}: {actor: SessionUser}) {
-  const canWrite = can(actor, 'credits:write');
+  const canWrite = can(actor, 'lead_pricing:write');
   const toast = useToast();
   const confirm = useConfirm();
   const [loading, setLoading] = useState(true);
