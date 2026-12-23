@@ -4,6 +4,7 @@ import {useEffect, useState} from 'react';
 import {
   getAppPromoSettings,
   getBillingSettings,
+  getErrorLogRetentionSettings,
   getFeaturesSettings,
   getLeadsSettings,
   getMobileAppSettings,
@@ -12,6 +13,7 @@ import {
   getSupportContactSettings,
   isApiError,
   updateBillingSettings,
+  updateErrorLogRetentionSettings,
   updateFeaturesSettings,
   updateLeadsSettings,
   updateSupportContactSettings,
@@ -102,10 +104,12 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
   const [saving, setSaving] = useState(false);
   const [savingBilling, setSavingBilling] = useState(false);
   const [savingLeads, setSavingLeads] = useState(false);
+  const [savingErrorLogs, setSavingErrorLogs] = useState(false);
   const [savingFeatureId, setSavingFeatureId] = useState<FeatureFlagId | null>(null);
   const [editing, setEditing] = useState(false);
   const [editingBilling, setEditingBilling] = useState(false);
   const [editingLeads, setEditingLeads] = useState(false);
+  const [editingErrorLogs, setEditingErrorLogs] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [supportEmail, setSupportEmail] = useState('');
   const [supportPhone, setSupportPhone] = useState('');
@@ -115,6 +119,11 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
   const [draftVatPercent, setDraftVatPercent] = useState('0');
   const [maxUnlocks, setMaxUnlocks] = useState(4);
   const [draftMaxUnlocks, setDraftMaxUnlocks] = useState('4');
+  const [retentionDays, setRetentionDays] = useState(30);
+  const [cleanupCycleHours, setCleanupCycleHours] = useState(24);
+  const [draftRetentionDays, setDraftRetentionDays] = useState('30');
+  const [draftCleanupCycleHours, setDraftCleanupCycleHours] = useState('24');
+  const [lastCleanupAt, setLastCleanupAt] = useState<string | null>(null);
   const [features, setFeatures] = useState<FeaturesSettings>({
     onlinePlansEnabled: false,
   });
@@ -134,6 +143,7 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
         support,
         billing,
         leads,
+        errorLogs,
         nextFeatures,
         nextNotifications,
         nextMobile,
@@ -143,6 +153,7 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
         getSupportContactSettings(),
         getBillingSettings(),
         getLeadsSettings(),
+        getErrorLogRetentionSettings(),
         getFeaturesSettings(),
         getNotificationPolicySettings(),
         getMobileAppSettings(),
@@ -157,6 +168,11 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
       setDraftVatPercent(String(billing.vatPercent));
       setMaxUnlocks(leads.maxUnlocks);
       setDraftMaxUnlocks(String(leads.maxUnlocks));
+      setRetentionDays(errorLogs.retentionDays);
+      setCleanupCycleHours(errorLogs.cleanupCycleHours);
+      setDraftRetentionDays(String(errorLogs.retentionDays));
+      setDraftCleanupCycleHours(String(errorLogs.cleanupCycleHours));
+      setLastCleanupAt(errorLogs.lastCleanupAt);
       setFeatures(nextFeatures);
       setNotificationPolicy(nextNotifications);
       setMobileAppPolicy(nextMobile);
@@ -165,6 +181,7 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
       setEditing(false);
       setEditingBilling(false);
       setEditingLeads(false);
+      setEditingErrorLogs(false);
     } catch (err) {
       setError(isApiError(err) ? err.message : 'Could not load settings.');
     } finally {
@@ -211,6 +228,20 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
   const cancelLeadsEdit = () => {
     setDraftMaxUnlocks(String(maxUnlocks));
     setEditingLeads(false);
+    setError(null);
+  };
+
+  const startErrorLogsEdit = () => {
+    setDraftRetentionDays(String(retentionDays));
+    setDraftCleanupCycleHours(String(cleanupCycleHours));
+    setEditingErrorLogs(true);
+    setError(null);
+  };
+
+  const cancelErrorLogsEdit = () => {
+    setDraftRetentionDays(String(retentionDays));
+    setDraftCleanupCycleHours(String(cleanupCycleHours));
+    setEditingErrorLogs(false);
     setError(null);
   };
 
@@ -293,6 +324,40 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
     }
   };
 
+  const saveErrorLogs = async () => {
+    if (!canWrite) {
+      return;
+    }
+    const days = Number(draftRetentionDays);
+    const hours = Number(draftCleanupCycleHours);
+    if (!Number.isInteger(days) || days < 1 || days > 365) {
+      setError('Retention must be a whole number of days from 1 to 365.');
+      return;
+    }
+    if (!Number.isInteger(hours) || hours < 1 || hours > 720) {
+      setError('Cleanup cycle must be a whole number of hours from 1 to 720.');
+      return;
+    }
+    setSavingErrorLogs(true);
+    setError(null);
+    try {
+      const next = await updateErrorLogRetentionSettings({
+        retentionDays: days,
+        cleanupCycleHours: hours,
+      });
+      setRetentionDays(next.retentionDays);
+      setCleanupCycleHours(next.cleanupCycleHours);
+      setDraftRetentionDays(String(next.retentionDays));
+      setDraftCleanupCycleHours(String(next.cleanupCycleHours));
+      setLastCleanupAt(next.lastCleanupAt);
+      setEditingErrorLogs(false);
+    } catch (err) {
+      setError(isApiError(err) ? err.message : 'Could not save error log settings.');
+    } finally {
+      setSavingErrorLogs(false);
+    }
+  };
+
   const toggleFeature = async (id: FeatureFlagId) => {
     if (!canWrite || savingFeatureId) {
       return;
@@ -321,6 +386,7 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
   const isEditing = canWrite && editing;
   const isBillingEditing = canWrite && editingBilling;
   const isLeadsEditing = canWrite && editingLeads;
+  const isErrorLogsEditing = canWrite && editingErrorLogs;
   const displayEmail = isEditing ? draftEmail : supportEmail;
   const displayPhone = isEditing ? draftPhone : supportPhone;
 
@@ -609,6 +675,109 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
                       variant="outline"
                       className={actionButtonClass}
                       onClick={startLeadsEdit}>
+                      Edit
+                    </Button>
+                  )}
+                </TableCell>
+              </td>
+            ) : null}
+          </tr>
+        </DataTable>
+      </div>
+
+      <h2 className="mb-4 text-lg font-semibold text-foreground">Error logs</h2>
+      <div className="mb-8">
+        <DataTable
+          columnHeaderClassNames={canWrite ? [undefined, undefined, undefined, 'text-right'] : undefined}
+          columns={
+            canWrite
+              ? ['Retention (days)', 'Cleanup cycle (hours)', 'Last cleanup', 'Actions']
+              : ['Retention (days)', 'Cleanup cycle (hours)', 'Last cleanup']
+          }>
+          <tr
+            className={cn(
+              'border-b border-border last:border-0',
+              isErrorLogsEditing && 'bg-primary-soft/30',
+            )}>
+            <td className="px-4 py-2">
+              <TableCell>
+                {isErrorLogsEditing ? (
+                  <input
+                    type="number"
+                    min={1}
+                    max={365}
+                    step={1}
+                    className={tableInputClass}
+                    value={draftRetentionDays}
+                    onChange={event => setDraftRetentionDays(event.target.value)}
+                    disabled={savingErrorLogs}
+                  />
+                ) : (
+                  <span className="font-medium text-foreground">{retentionDays}</span>
+                )}
+              </TableCell>
+            </td>
+            <td className="px-4 py-2">
+              <TableCell>
+                {isErrorLogsEditing ? (
+                  <input
+                    type="number"
+                    min={1}
+                    max={720}
+                    step={1}
+                    className={tableInputClass}
+                    value={draftCleanupCycleHours}
+                    onChange={event => setDraftCleanupCycleHours(event.target.value)}
+                    disabled={savingErrorLogs}
+                  />
+                ) : (
+                  <span className="font-medium text-foreground">{cleanupCycleHours}</span>
+                )}
+              </TableCell>
+            </td>
+            <td className="px-4 py-2">
+              <TableCell>
+                <span className="font-medium text-foreground">
+                  {lastCleanupAt ? new Date(lastCleanupAt).toLocaleString() : '—'}
+                </span>
+              </TableCell>
+            </td>
+            {canWrite ? (
+              <td className="px-4 py-2">
+                <TableCell className="flex-nowrap justify-end gap-1">
+                  {isErrorLogsEditing ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className={actionButtonClass}
+                      disabled={savingErrorLogs}
+                      onClick={cancelErrorLogsEdit}>
+                      Cancel
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className={cn(actionButtonClass, 'invisible pointer-events-none')}
+                      tabIndex={-1}
+                      aria-hidden>
+                      Cancel
+                    </Button>
+                  )}
+                  {isErrorLogsEditing ? (
+                    <Button
+                      size="sm"
+                      className={actionButtonClass}
+                      disabled={savingErrorLogs}
+                      onClick={() => void saveErrorLogs()}>
+                      {savingErrorLogs ? 'Saving...' : 'Save'}
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className={actionButtonClass}
+                      onClick={startErrorLogsEdit}>
                       Edit
                     </Button>
                   )}

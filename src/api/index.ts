@@ -700,6 +700,26 @@ export function updateFeaturesSettings(input: Partial<FeaturesSettings>) {
   });
 }
 
+export type ErrorLogRetentionSettings = {
+  retentionDays: number;
+  cleanupCycleHours: number;
+  lastCleanupAt: string | null;
+};
+
+export function getErrorLogRetentionSettings() {
+  return request<ErrorLogRetentionSettings>('/v1/platform-settings/error-logs');
+}
+
+export function updateErrorLogRetentionSettings(input: {
+  retentionDays: number;
+  cleanupCycleHours: number;
+}) {
+  return request<ErrorLogRetentionSettings>('/v1/platform-settings/error-logs', {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+}
+
 export type MobilePlatformPolicy = {
   latestVersion: string;
   forceUpdate: boolean;
