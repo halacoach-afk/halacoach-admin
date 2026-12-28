@@ -93,6 +93,16 @@ function ChannelCheckbox({
   );
 }
 
+const OTP_SMS_EVENT_KEYS = new Set(['auth.phone_otp', 'auth.password_reset_otp']);
+
+function visiblePolicyChannels(event: NotificationPolicyEvent): NotifyChannel[] {
+  return event.availableChannels.filter(channel => {
+    if (channel === 'whatsapp') return false;
+    if (channel === 'sms') return OTP_SMS_EVENT_KEYS.has(event.key);
+    return true;
+  });
+}
+
 function ChannelCheckboxGroup({
   channels,
   checkedFor,
@@ -359,7 +369,7 @@ export function NotificationPolicySection({
         </td>
         <td className="px-4 py-3 align-top">
           <ChannelCheckboxGroup
-            channels={event.availableChannels}
+            channels={visiblePolicyChannels(event)}
             checkedFor={channelChecked}
             disabled={locked || !isEditing || saving}
             onToggle={isEditing ? toggleDraftChannel : undefined}

@@ -243,19 +243,16 @@ function PasswordInput({
 const PREF_ITEMS: Array<{
   key: 'push' | 'email';
   label: string;
-  description: string;
   icon: ReactNode;
 }> = [
   {
     key: 'push',
     label: 'Push notifications',
-    description: 'Receive browser and device push alerts when items need attention.',
     icon: <Bell className="size-[18px] text-primary" strokeWidth={1.8} />,
   },
   {
     key: 'email',
     label: 'Email notifications',
-    description: 'Receive periodic admin attention digest emails.',
     icon: <Mail className="size-[18px] text-primary" strokeWidth={1.8} />,
   },
 ];
@@ -761,7 +758,6 @@ export function AdminProfileScreen({initialUser}: {initialUser: SessionUser}) {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-foreground">{item.label}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{item.description}</p>
                 </div>
                 <button
                   type="button"

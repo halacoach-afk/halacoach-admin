@@ -10,8 +10,6 @@ export const defaultNotificationPrefs: NotificationPrefs = {
 export const notificationPrefLabels: {key: keyof NotificationPrefs; label: string; hint: string}[] = [
   {key: 'push', label: 'Push notifications', hint: 'New matches, replies and reminders'},
   {key: 'email', label: 'Email notifications', hint: 'New matches, replies and reminders'},
-  {key: 'sms', label: 'SMS notifications', hint: 'New matches, replies and reminders'},
-  {key: 'whatsapp', label: 'WhatsApp notifications', hint: 'New matches, replies and reminders'},
 ];
 
 export function normalizeNotificationPrefs(prefs?: Partial<NotificationPrefs>): NotificationPrefs {

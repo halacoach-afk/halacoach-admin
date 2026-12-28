@@ -1,26 +1,22 @@
 import {
   Bell,
   Mail,
-  MessageCircle,
-  MessageSquare,
   type LucideIcon,
 } from 'lucide-react';
 import type {NotificationPrefs} from '@/api/types';
 import {Badge} from '@/components/ui/Badge';
 import {notificationPrefLabels} from '@/lib/notification-utils';
 
-const PREF_ICONS: Record<keyof NotificationPrefs, LucideIcon> = {
+const PREF_ICONS: Partial<Record<keyof NotificationPrefs, LucideIcon>> = {
   push: Bell,
   email: Mail,
-  sms: MessageSquare,
-  whatsapp: MessageCircle,
 };
 
 export function NotificationPrefsPanel({prefs}: {prefs: NotificationPrefs}) {
   return (
     <ul className="divide-y divide-border">
       {notificationPrefLabels.map(item => {
-        const Icon = PREF_ICONS[item.key];
+        const Icon = PREF_ICONS[item.key] ?? Mail;
         const enabled = Boolean(prefs[item.key]);
         return (
           <li
@@ -32,9 +28,6 @@ export function NotificationPrefsPanel({prefs}: {prefs: NotificationPrefs}) {
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold leading-snug text-foreground">
                 {item.label}
-              </p>
-              <p className="mt-0.5 text-xs leading-snug text-muted-foreground sm:text-sm">
-                {item.hint}
               </p>
             </div>
             <Badge tone={enabled ? 'primary' : 'muted'} className="shrink-0">
