@@ -29,9 +29,6 @@ export function NotificationPrefsPanel({prefs}: {prefs: NotificationPrefs}) {
               <p className="text-sm font-semibold leading-snug text-foreground">
                 {item.label}
               </p>
-              <p className="mt-0.5 text-xs leading-snug text-muted-foreground sm:text-sm">
-                {item.hint}
-              </p>
             </div>
             <Badge tone={enabled ? 'primary' : 'muted'} className="shrink-0">
               {enabled ? 'On' : 'Off'}
