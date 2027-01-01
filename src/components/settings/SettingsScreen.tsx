@@ -104,11 +104,13 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
   const [saving, setSaving] = useState(false);
   const [savingBilling, setSavingBilling] = useState(false);
   const [savingLeads, setSavingLeads] = useState(false);
+  const [savingLeadsVisibility, setSavingLeadsVisibility] = useState(false);
   const [savingErrorLogs, setSavingErrorLogs] = useState(false);
   const [savingFeatureId, setSavingFeatureId] = useState<FeatureFlagId | null>(null);
   const [editing, setEditing] = useState(false);
   const [editingBilling, setEditingBilling] = useState(false);
   const [editingLeads, setEditingLeads] = useState(false);
+  const [editingLeadsVisibility, setEditingLeadsVisibility] = useState(false);
   const [editingErrorLogs, setEditingErrorLogs] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [supportEmail, setSupportEmail] = useState('');
@@ -119,6 +121,8 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
   const [draftVatPercent, setDraftVatPercent] = useState('0');
   const [maxUnlocks, setMaxUnlocks] = useState(4);
   const [draftMaxUnlocks, setDraftMaxUnlocks] = useState('4');
+  const [showOpenLeadsOnlyToNotified, setShowOpenLeadsOnlyToNotified] = useState(true);
+  const [draftShowOpenLeadsOnlyToNotified, setDraftShowOpenLeadsOnlyToNotified] = useState(true);
   const [retentionDays, setRetentionDays] = useState(30);
   const [cleanupCycleHours, setCleanupCycleHours] = useState(24);
   const [draftRetentionDays, setDraftRetentionDays] = useState('30');
@@ -168,6 +172,8 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
       setDraftVatPercent(String(billing.vatPercent));
       setMaxUnlocks(leads.maxUnlocks);
       setDraftMaxUnlocks(String(leads.maxUnlocks));
+      setShowOpenLeadsOnlyToNotified(Boolean(leads.showOpenLeadsOnlyToNotified));
+      setDraftShowOpenLeadsOnlyToNotified(Boolean(leads.showOpenLeadsOnlyToNotified));
       setRetentionDays(errorLogs.retentionDays);
       setCleanupCycleHours(errorLogs.cleanupCycleHours);
       setDraftRetentionDays(String(errorLogs.retentionDays));
@@ -181,6 +187,7 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
       setEditing(false);
       setEditingBilling(false);
       setEditingLeads(false);
+      setEditingLeadsVisibility(false);
       setEditingErrorLogs(false);
     } catch (err) {
       setError(isApiError(err) ? err.message : 'Could not load settings.');
@@ -228,6 +235,18 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
   const cancelLeadsEdit = () => {
     setDraftMaxUnlocks(String(maxUnlocks));
     setEditingLeads(false);
+    setError(null);
+  };
+
+  const startLeadsVisibilityEdit = () => {
+    setDraftShowOpenLeadsOnlyToNotified(showOpenLeadsOnlyToNotified);
+    setEditingLeadsVisibility(true);
+    setError(null);
+  };
+
+  const cancelLeadsVisibilityEdit = () => {
+    setDraftShowOpenLeadsOnlyToNotified(showOpenLeadsOnlyToNotified);
+    setEditingLeadsVisibility(false);
     setError(null);
   };
 
@@ -316,6 +335,7 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
       const next = await updateLeadsSettings({maxUnlocks: Math.round(n)});
       setMaxUnlocks(next.maxUnlocks);
       setDraftMaxUnlocks(String(next.maxUnlocks));
+      setShowOpenLeadsOnlyToNotified(Boolean(next.showOpenLeadsOnlyToNotified));
       setEditingLeads(false);
     } catch (err) {
       setError(isApiError(err) ? err.message : 'Could not save leads settings.');
@@ -358,6 +378,28 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
     }
   };
 
+  const saveLeadsVisibility = async () => {
+    if (!canWrite) {
+      return;
+    }
+    setSavingLeadsVisibility(true);
+    setError(null);
+    try {
+      const next = await updateLeadsSettings({
+        showOpenLeadsOnlyToNotified: draftShowOpenLeadsOnlyToNotified,
+      });
+      setMaxUnlocks(next.maxUnlocks);
+      setDraftMaxUnlocks(String(next.maxUnlocks));
+      setShowOpenLeadsOnlyToNotified(Boolean(next.showOpenLeadsOnlyToNotified));
+      setDraftShowOpenLeadsOnlyToNotified(Boolean(next.showOpenLeadsOnlyToNotified));
+      setEditingLeadsVisibility(false);
+    } catch (err) {
+      setError(isApiError(err) ? err.message : 'Could not save leads settings.');
+    } finally {
+      setSavingLeadsVisibility(false);
+    }
+  };
+
   const toggleFeature = async (id: FeatureFlagId) => {
     if (!canWrite || savingFeatureId) {
       return;
@@ -386,6 +428,7 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
   const isEditing = canWrite && editing;
   const isBillingEditing = canWrite && editingBilling;
   const isLeadsEditing = canWrite && editingLeads;
+  const isLeadsVisibilityEditing = canWrite && editingLeadsVisibility;
   const isErrorLogsEditing = canWrite && editingErrorLogs;
   const displayEmail = isEditing ? draftEmail : supportEmail;
   const displayPhone = isEditing ? draftPhone : supportPhone;
@@ -615,13 +658,16 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
       <h2 className="mb-4 text-lg font-semibold text-foreground">Leads</h2>
       <div className="mb-8">
         <DataTable
-          columnHeaderClassNames={canWrite ? [undefined, 'text-right'] : undefined}
-          columns={canWrite ? ['Max unlocks', 'Actions'] : ['Max unlocks']}>
+          columnHeaderClassNames={canWrite ? [undefined, undefined, 'text-right'] : undefined}
+          columns={canWrite ? ['Setting', 'Value', 'Actions'] : ['Setting', 'Value']}>
           <tr
             className={cn(
-              'border-b border-border last:border-0',
+              'border-b border-border',
               isLeadsEditing && 'bg-primary-soft/30',
             )}>
+            <td className="px-4 py-3 align-middle">
+              <p className="font-medium text-foreground">Max unlocks</p>
+            </td>
             <td className="px-4 py-2">
               <TableCell>
                 {isLeadsEditing ? (
@@ -675,6 +721,78 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
                       variant="outline"
                       className={actionButtonClass}
                       onClick={startLeadsEdit}>
+                      Edit
+                    </Button>
+                  )}
+                </TableCell>
+              </td>
+            ) : null}
+          </tr>
+          <tr
+            className={cn(
+              'border-b border-border last:border-0',
+              isLeadsVisibilityEditing && 'bg-primary-soft/30',
+            )}>
+            <td className="px-4 py-3 align-middle">
+              <p className="font-medium text-foreground">
+                Show open leads only to notified coaches
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                When enabled, open leads appear after a match notification.
+              </p>
+            </td>
+            <td className="px-4 py-3 align-middle whitespace-nowrap">
+              {isLeadsVisibilityEditing ? (
+                <FeatureSwitch
+                  checked={draftShowOpenLeadsOnlyToNotified}
+                  disabled={savingLeadsVisibility}
+                  label={`${draftShowOpenLeadsOnlyToNotified ? 'Disable' : 'Enable'} show open leads only to notified coaches`}
+                  onChange={() =>
+                    setDraftShowOpenLeadsOnlyToNotified(current => !current)
+                  }
+                />
+              ) : (
+                <span className="text-sm font-medium text-foreground">
+                  {showOpenLeadsOnlyToNotified ? 'Enabled' : 'Disabled'}
+                </span>
+              )}
+            </td>
+            {canWrite ? (
+              <td className="px-4 py-2">
+                <TableCell className="flex-nowrap justify-end gap-1">
+                  {isLeadsVisibilityEditing ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className={actionButtonClass}
+                      disabled={savingLeadsVisibility}
+                      onClick={cancelLeadsVisibilityEdit}>
+                      Cancel
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className={cn(actionButtonClass, 'invisible pointer-events-none')}
+                      tabIndex={-1}
+                      aria-hidden>
+                      Cancel
+                    </Button>
+                  )}
+                  {isLeadsVisibilityEditing ? (
+                    <Button
+                      size="sm"
+                      className={actionButtonClass}
+                      disabled={savingLeadsVisibility}
+                      onClick={() => void saveLeadsVisibility()}>
+                      {savingLeadsVisibility ? 'Saving...' : 'Save'}
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className={actionButtonClass}
+                      onClick={startLeadsVisibilityEdit}>
                       Edit
                     </Button>
                   )}

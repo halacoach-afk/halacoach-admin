@@ -672,13 +672,17 @@ export function updateBillingSettings(input: {vatPercent: number}) {
 
 export type LeadsSettings = {
   maxUnlocks: number;
+  showOpenLeadsOnlyToNotified: boolean;
 };
 
 export function getLeadsSettings() {
   return request<LeadsSettings>('/v1/platform-settings/leads');
 }
 
-export function updateLeadsSettings(input: {maxUnlocks: number}) {
+export function updateLeadsSettings(input: {
+  maxUnlocks?: number;
+  showOpenLeadsOnlyToNotified?: boolean;
+}) {
   return request<LeadsSettings>('/v1/platform-settings/leads', {
     method: 'PATCH',
     body: JSON.stringify(input),
