@@ -60,6 +60,9 @@ const FEATURE_FLAGS: FeatureFlagDef[] = [
   },
 ];
 
+/** Keep Features read-only in admin until this is turned off. */
+const FEATURES_EDIT_LOCKED = true;
+
 function TableCell({children, className}: {children: React.ReactNode; className?: string}) {
   return <div className={cn(tableCellClass, className)}>{children}</div>;
 }
@@ -112,6 +115,8 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
   const [editingLeads, setEditingLeads] = useState(false);
   const [editingLeadsVisibility, setEditingLeadsVisibility] = useState(false);
   const [editingErrorLogs, setEditingErrorLogs] = useState(false);
+  const [editingFeatureId, setEditingFeatureId] = useState<FeatureFlagId | null>(null);
+  const [draftFeatureValue, setDraftFeatureValue] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [supportEmail, setSupportEmail] = useState('');
   const [supportPhone, setSupportPhone] = useState('');
@@ -189,6 +194,7 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
       setEditingLeads(false);
       setEditingLeadsVisibility(false);
       setEditingErrorLogs(false);
+      setEditingFeatureId(null);
     } catch (err) {
       setError(isApiError(err) ? err.message : 'Could not load settings.');
     } finally {
@@ -247,6 +253,20 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
   const cancelLeadsVisibilityEdit = () => {
     setDraftShowOpenLeadsOnlyToNotified(showOpenLeadsOnlyToNotified);
     setEditingLeadsVisibility(false);
+    setError(null);
+  };
+
+  const startFeatureEdit = (id: FeatureFlagId) => {
+    if (FEATURES_EDIT_LOCKED) {
+      return;
+    }
+    setDraftFeatureValue(Boolean(features[id]));
+    setEditingFeatureId(id);
+    setError(null);
+  };
+
+  const cancelFeatureEdit = () => {
+    setEditingFeatureId(null);
     setError(null);
   };
 
@@ -400,16 +420,16 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
     }
   };
 
-  const toggleFeature = async (id: FeatureFlagId) => {
-    if (!canWrite || savingFeatureId) {
+  const saveFeature = async (id: FeatureFlagId) => {
+    if (!canWrite || FEATURES_EDIT_LOCKED || savingFeatureId) {
       return;
     }
-    const nextValue = !features[id];
     setSavingFeatureId(id);
     setError(null);
     try {
-      const next = await updateFeaturesSettings({[id]: nextValue});
+      const next = await updateFeaturesSettings({[id]: draftFeatureValue});
       setFeatures(next);
+      setEditingFeatureId(null);
     } catch (err) {
       setError(isApiError(err) ? err.message : 'Could not update feature setting.');
     } finally {
@@ -547,32 +567,81 @@ export function SettingsScreen({actor}: {actor: SessionUser}) {
       <h2 className="mb-4 text-lg font-semibold text-foreground">Features</h2>
       <div className="mb-8">
         <DataTable
-          columnHeaderClassNames={[undefined, undefined, 'text-right']}
-          columns={['Feature', 'Status', 'Actions']}>
+          columnHeaderClassNames={canWrite ? [undefined, undefined, 'text-right'] : undefined}
+          columns={canWrite ? ['Feature', 'Status', 'Actions'] : ['Feature', 'Status']}>
           {FEATURE_FLAGS.map(flag => {
             const enabled = Boolean(features[flag.id]);
+            const isFeatureEditing = canWrite && editingFeatureId === flag.id;
             const savingThis = savingFeatureId === flag.id;
+            const displayEnabled = isFeatureEditing ? draftFeatureValue : enabled;
             return (
-              <tr key={flag.id} className="border-b border-border last:border-0">
+              <tr
+                key={flag.id}
+                className={cn(
+                  'border-b border-border last:border-0',
+                  isFeatureEditing && 'bg-primary-soft/30',
+                )}>
                 <td className="px-4 py-3 align-middle">
                   <p className="font-medium text-foreground">{flag.title}</p>
                   <p className="mt-1 text-sm text-muted-foreground">{flag.description}</p>
                 </td>
                 <td className="px-4 py-3 align-middle whitespace-nowrap">
-                  <span className="text-sm font-medium text-foreground">
-                    {savingThis ? 'Saving…' : enabled ? 'Enabled' : 'Disabled'}
-                  </span>
-                </td>
-                <td className="px-4 py-3 align-middle">
-                  <div className="flex items-center justify-end">
+                  {isFeatureEditing ? (
                     <FeatureSwitch
-                      checked={enabled}
-                      disabled={!canWrite || savingFeatureId != null}
-                      label={`${enabled ? 'Disable' : 'Enable'} ${flag.title}`}
-                      onChange={() => void toggleFeature(flag.id)}
+                      checked={displayEnabled}
+                      disabled={savingThis}
+                      label={`${displayEnabled ? 'Disable' : 'Enable'} ${flag.title}`}
+                      onChange={() => setDraftFeatureValue(current => !current)}
                     />
-                  </div>
+                  ) : (
+                    <span className="text-sm font-medium text-foreground">
+                      {enabled ? 'Enabled' : 'Disabled'}
+                    </span>
+                  )}
                 </td>
+                {canWrite ? (
+                  <td className="px-4 py-2">
+                    <TableCell className="flex-nowrap justify-end gap-1">
+                      {isFeatureEditing ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className={actionButtonClass}
+                          disabled={savingThis}
+                          onClick={cancelFeatureEdit}>
+                          Cancel
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className={cn(actionButtonClass, 'invisible pointer-events-none')}
+                          tabIndex={-1}
+                          aria-hidden>
+                          Cancel
+                        </Button>
+                      )}
+                      {isFeatureEditing ? (
+                        <Button
+                          size="sm"
+                          className={actionButtonClass}
+                          disabled={savingThis}
+                          onClick={() => void saveFeature(flag.id)}>
+                          {savingThis ? 'Saving...' : 'Save'}
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className={actionButtonClass}
+                          disabled={FEATURES_EDIT_LOCKED || savingFeatureId != null}
+                          onClick={() => startFeatureEdit(flag.id)}>
+                          Edit
+                        </Button>
+                      )}
+                    </TableCell>
+                  </td>
+                ) : null}
               </tr>
             );
           })}
