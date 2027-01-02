@@ -223,7 +223,7 @@ export function NotificationBell() {
             ) : null}
           </div>
 
-          <div className="max-h-[min(24rem,60vh)] overflow-y-auto">
+          <div className="max-h-[min(24rem,60vh)] overflow-x-hidden overflow-y-auto">
             {loading && items.length === 0 ? (
               <p className="px-3 py-6 text-center text-sm text-muted-foreground">
                 Loading…
@@ -263,8 +263,10 @@ export function NotificationBell() {
                           <span className="mt-1.5 size-1.5 shrink-0" aria-hidden />
                         )}
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold text-foreground">{n.title}</p>
-                          <p className="mt-0.5 text-sm leading-snug text-muted-foreground">
+                          <p className="break-words text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
+                            {n.title}
+                          </p>
+                          <p className="mt-0.5 break-words text-sm leading-snug text-muted-foreground [overflow-wrap:anywhere]">
                             {n.body}
                           </p>
                           <p className="mt-1 text-xs text-muted-foreground">
